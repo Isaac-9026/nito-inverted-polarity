@@ -1,0 +1,837 @@
+{
+  "meta": {
+    "title": {
+      "es": "NITO // Polaridad Invertida",
+      "en": "NITO // Inverted Polarity"
+    },
+    "canon_arc": {
+      "es": "Capítulos 1 y 2 Completos: Greyburk, Los 3 Cofres, Imitador Nv. 500 y La Armadura Gigante Nv. 400",
+      "en": "Complete Chapters 1 & 2: Greyburk, The 3 Chests, Imitator Lv. 500 & The Giant Armor Lv. 400"
+    },
+    "languages": ["es", "en"],
+    "default_language": "es",
+    "version": "3.1-cinematic"
+  },
+  "ui": {
+    "eyebrow": {
+      "es": "NITO NO TAIDANA ISEKAI SHOUKOUGUN  //  DEMO 16-BIT (CAP. 1 Y 2)",
+      "en": "NITO'S LAZY FOREIGN WORLD SYNDROME  //  16-BIT DEMO (CH. 1 & 2)"
+    },
+    "title_quote": {
+      "es": "«No soy yo quien está roto... Es este mundo el que lo está.»",
+      "en": "\"I'm not the one who's broken... It's this world that's broken.\""
+    },
+    "btn_start_prologue": {
+      "es": "INICIAR HISTORIA (CAP. 1 Y 2)",
+      "en": "START STORY (CH. 1 & 2)"
+    },
+    "btn_direct_battle": {
+      "es": "JEFE 1: IMITADOR NV. 500",
+      "en": "BOSS 1: IMITATOR LV. 500"
+    },
+    "btn_direct_battle_2": {
+      "es": "JEFE 2: ARMADURA GIGANTE NV. 400",
+      "en": "BOSS 2: GIANT ARMOR LV. 400"
+    },
+    "controls_footer": {
+      "es": "PC: WASD / Flechas + E / Espacio   |   Móvil: Pad táctil   |   [T] HUD táctil",
+      "en": "PC: WASD / Arrows + E / Space   |   Mobile: Touch Pad   |   [T] Touch HUD"
+    },
+    "skip_scene": {
+      "es": "SALTAR >>",
+      "en": "SKIP >>"
+    },
+    "dialog_hint": {
+      "es": "[E / CLIC]",
+      "en": "[E / CLICK]"
+    },
+    "chapter_end_tag": {
+      "es": "NITO NO TAIDANA ISEKAI SHOUKOUGUN  //  FIN DE LA DEMO",
+      "en": "NITO'S LAZY FOREIGN WORLD SYNDROME  //  END OF DEMO"
+    },
+    "chapter_end_title": {
+      "es": "CAPÍTULOS 1 Y 2 COMPLETADOS",
+      "en": "CHAPTERS 1 & 2 COMPLETED"
+    },
+    "chapter_end_quote": {
+      "es": "«...Bien. Algún día será útil.»\nHidaka Masamune asciende del Abismo portando [La Ira de los Santos].",
+      "en": "\"...Good. Someday, this will be useful.\"\nHidaka Masamune climbs out of the Abyss carrying [Wrath of the Saints]."
+    },
+    "btn_rematch": {
+      "es": "REVANCHA: IMITADOR NV. 500",
+      "en": "REMATCH: IMITATOR LV. 500"
+    },
+    "btn_rematch_2": {
+      "es": "REVANCHA: ARMADURA NV. 400",
+      "en": "REMATCH: GIANT ARMOR LV. 400"
+    },
+    "btn_back_title": {
+      "es": "VOLVER AL TÍTULO",
+      "en": "RETURN TO TITLE"
+    },
+    "zone_act0_rooftop": {
+      "es": "PRÓLOGO // AZOTEA DE LA ESCUELA",
+      "en": "PROLOGUE // SCHOOL ROOFTOP"
+    },
+    "zone_act1_throne": {
+      "es": "ACTO I // SALÓN DEL TRONO (GREYBURK)",
+      "en": "ACT I // THRONE ROOM (GREYBURK)"
+    },
+    "zone_act2_labyrinth": {
+      "es": "ACTO II // LABERINTO (SALA DE LOS 3 COFRES)",
+      "en": "ACT II // LABYRINTH (ROOM OF 3 CHESTS)"
+    },
+    "zone_act3_mimic_hall": {
+      "es": "ACTO III // COMBATE EN EL ABISMO",
+      "en": "ACT III // ABYSSAL BATTLE"
+    },
+    "zone_act4_epilogue": {
+      "es": "ACTO IV // SANTUARIO DEL BASTÓN",
+      "en": "ACT IV // SANCTUARY OF THE STAFF"
+    }
+  },
+  "scenes": {
+    "act0_rooftop_intro": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "Cada día, tratado como un mandadero... Como si hubiera nacido maldito con la personalidad de un esclavo.",
+          "en": "Every single day, treated like an errand boy... As if I were cursed from birth with the personality of a slave."
+        },
+        "sfx": "none",
+        "fx": "none"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "Bravucones, colaboradores, espectadores... A todos les gusta creer que no están involucrados. Pero todos cumplen su papel.",
+          "en": "Bullies, enablers, bystanders... Everyone likes to pretend they aren't involved. Yet every single one plays their part."
+        },
+        "sfx": "none",
+        "fx": "none"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "El cielo es siempre gris y sin vida. Estoy roto... No. No soy yo quien está roto. Es este mundo el que lo está.",
+          "en": "The sky is always grey and lifeless. I'm broken... No. I'm not the one who's broken. It's this world that's broken."
+        },
+        "sfx": "ui_move",
+        "fx": "tension_dark"
+      }
+    ],
+    "act0_rooftop_jump": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "No es precisamente que quisiera morir... Es solo que ya no quería seguir viviendo.",
+          "en": "It's not really that I wanted to die... I just didn't want to keep living anymore."
+        },
+        "sfx": "none",
+        "fx": "tension_dark",
+        "bgm": "duck"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "Si desaparezco hoy, ninguno de ustedes notaría la diferencia... ¿o sí?",
+          "en": "If I vanish today, none of you would even notice the difference... would you?"
+        },
+        "sfx": "none",
+        "fx": "none",
+        "bgm": "silence"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "Bueno... adiós a todos...",
+          "en": "Well then... goodbye, everyone..."
+        },
+        "sfx": "heartbeat",
+        "fx": "none"
+      }
+    ],
+    "act1_throne_summon": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "...¿Eh? ¿Sigo vivo? Este suelo de mármol... ¿dónde estoy? ¿Toda la clase fue traída aquí?",
+          "en": "...Huh? I'm still alive? This marble floor... where am I? Was the entire class brought here?"
+        },
+        "sfx": "none",
+        "fx": "tension_clear"
+      },
+      {
+        "speaker": "REY JOHANNES",
+        "mood": "cold",
+        "side": "right",
+        "text": {
+          "es": "¡Bienvenidos, valientes héroes de otro mundo! Soy el cuadragésimo séptimo rey de [color=#EAC262]Greyburk[/color], Johannes Greyburk.",
+          "en": "Welcome, brave heroes from another world! I am the forty-seventh king of [color=#EAC262]Greyburk[/color], Johannes Greyburk."
+        },
+        "sfx": "guard",
+        "fx": "none"
+      },
+      {
+        "speaker": "REY JOHANNES",
+        "mood": "cold",
+        "side": "right",
+        "text": {
+          "es": "El destino de nuestra nación pende de un hilo. Por favor, pronuncien en voz alta «Estado» y muéstrennos el don que los dioses les concedieron.",
+          "en": "The fate of our nation hangs by a thread. Please speak \"Status\" aloud and reveal the blessing the gods bestowed upon you."
+        },
+        "sfx": "none",
+        "fx": "none"
+      },
+      {
+        "speaker": "SISTEMA // ESTADO",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "Hidaka Masamune · Nv. 1 · Ocupación: [color=#44D8CC]Curador[/color] · Título: [color=#A26EEC]Reencarnado[/color] · Vita: 60 · Maná: 50 · Técnica: [color=#44D8CC]Sanar[/color].",
+          "en": "Hidaka Masamune · Lv. 1 · Class: [color=#44D8CC]Healer[/color] · Title: [color=#A26EEC]Reincarnated[/color] · HP: 60 · MP: 50 · Skill: [color=#44D8CC]Heal[/color]."
+        },
+        "sfx": "ui_confirm",
+        "fx": "flash_cyan"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "¿Curador...? Quizá en este nuevo mundo, por primera vez, pueda empezar de cero y servir de algo...",
+          "en": "Healer...? Maybe in this new world, for the very first time, I can start over and actually matter..."
+        },
+        "sfx": "none",
+        "fx": "none"
+      },
+      {
+        "speaker": "SAEKI",
+        "mood": "mocking",
+        "side": "right",
+        "text": {
+          "es": "Jajaja... ¿Lo oíste, Hidaka? ¡El Sabio Real dijo que los curadores son la clase [color=#EC4866]más débil e inútil[/color]! Ichijo sacó [color=#EAC262]Héroe[/color], yo saqué [color=#EAC262]Sabio[/color]...",
+          "en": "Hahaha... Did you hear that, Hidaka? The Royal Sage said Healers are the [color=#EC4866]weakest, most useless[/color] class! Ichijo rolled [color=#EAC262]Hero[/color], I rolled [color=#EAC262]Sage[/color]..."
+        },
+        "sfx": "ui_move",
+        "fx": "none",
+        "bgm": "duck"
+      },
+      {
+        "speaker": "SAEKI",
+        "mood": "mocking",
+        "side": "right",
+        "text": {
+          "es": "Incluso en otro mundo sigues siendo una basura suicida. Nadie te necesita aquí.",
+          "en": "Even in another world you're still suicidal trash. Nobody here needs you."
+        },
+        "sfx": "none",
+        "fx": "tension_dark"
+      },
+      {
+        "speaker": "PRINCESA ARIES",
+        "mood": "cold",
+        "side": "right",
+        "text": {
+          "es": "Qué lamentable... Habíamos preparado tanto para recibir a nuestros salvadores. Y entonces llegas tú.",
+          "en": "How truly regrettable... We prepared so much to welcome our saviors. And then you showed up."
+        },
+        "sfx": "none",
+        "fx": "none",
+        "bgm": "silence"
+      },
+      {
+        "speaker": "PRINCESA ARIES",
+        "mood": "mocking",
+        "side": "right",
+        "text": {
+          "es": "¡Este «Sistema de Seguridad» existe para protegernos a NOSOTROS! ¡Cometiste el pecado de desperdiciar nuestra esperanza! [color=#EC4866]¡Ahora paga con tu vida, escoria![/color]",
+          "en": "This \"Safety System\" exists to protect US! You committed the sin of wasting our hope! [color=#EC4866]Now pay for it with your life, vermin![/color]"
+        },
+        "sfx": "invert",
+        "fx": "tension_crimson"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¡¿Qué—?! ¡El suelo arde! ¡Oigan, ayúdenme...! Nadie se mueve. Todos miran hacia otro lado... [color=#EC4866]otra vez.[/color]",
+          "en": "What—?! The floor is burning! Hey, someone help me...! Nobody moves. Every single one looks away... [color=#EC4866]all over again.[/color]"
+        },
+        "sfx": "heartbeat",
+        "fx": "heartbeat_agony"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¿Por qué siempre soy solo yo...? [color=#EC4866]¡¡¡LOS MATARÉ!!! ¡¡¡A CADA UNO DE USTEDES!!![/color] ¡Convertiré este país entero en cenizas, ni siquiera el polvo quedará!",
+          "en": "Why is it always just me...? [color=#EC4866]I WILL KILL YOU ALL!! EVERY SINGLE ONE OF YOU!![/color] I will reduce this entire country to ashes—not even dust will remain!"
+        },
+        "sfx": "hit",
+        "fx": "rumble_heavy"
+      }
+    ],
+    "act2_abyss_wake": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "...Oscuridad. Solo piedra húmeda, frío y un silencio que aprieta el pecho. No sé cuántas horas —o días— llevo caminando aquí abajo.",
+          "en": "...Darkness. Just damp stone, cold air, and a silence that crushes your chest. I don't know how many hours—or days—I've been walking down here."
+        },
+        "sfx": "none",
+        "fx": "tension_dark"
+      },
+      {
+        "speaker": "SISTEMA // ESTADO",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "«Estado»: [color=#A26EEC]Síndrome de Obsesión por Otro Mundo[/color]. El desorden que padece alguien que ha anhelado tanto un nuevo mundo.",
+          "en": "«Status»: [color=#A26EEC]Foreign World Obsession Syndrome[/color]. The disorder afflicting someone who has longed desperately for a new world."
+        },
+        "sfx": "pact",
+        "fx": "tension_abyss"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "Lo único que encontré fue esta antorcha... Y ahora, frente a mí, [color=#EAC262]tres cofres de madera[/color] alineados en la penumbra.",
+          "en": "The only thing I found was this torch... And now, right in front of me, [color=#EAC262]three wooden chests[/color] lined up in the dark."
+        },
+        "sfx": "none",
+        "fx": "tension_clear"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "¿Un imitador...? Imposible, ¿cierto? Si no encuentro algo para sobrevivir, moriré aquí de todas formas.",
+          "en": "A mimic...? Impossible, right? If I don't find something to survive with, I'll die down here anyway."
+        },
+        "sfx": "ui_move",
+        "fx": "none"
+      }
+    ],
+    "act2_chest_1_empty": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "...¿Qué demonios? Nada. Solo polvo y madera podrida. Supongo que tendré que abrir el [color=#EAC262]segundo cofre[/color].",
+          "en": "...What the hell? Nothing. Just dust and rotting wood. Guess I have to check the [color=#EAC262]second chest[/color]."
+        },
+        "sfx": "chest",
+        "fx": "none"
+      }
+    ],
+    "act2_chest_2_medicine": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "¿Una botella diminuta de cristal...? El líquido adentro parece latir como sangre negra. Esto no parece una poción normal...",
+          "en": "A tiny glass bottle...? The liquid inside almost pulses like black blood. This doesn't look like any normal potion..."
+        },
+        "sfx": "chest",
+        "fx": "none",
+        "bgm": "duck"
+      },
+      {
+        "speaker": "VOZ DEL ABISMO",
+        "mood": "eerie",
+        "side": "right",
+        "text": {
+          "es": "[color=#A26EEC]«BEBE... ESA BOTELLA.»[/color]",
+          "en": "[color=#A26EEC]\"DRINK... THAT BOTTLE.\"[/color]"
+        },
+        "sfx": "pact",
+        "fx": "tension_abyss",
+        "bgm": "silence"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¡¿Quién anda ahí?! ¡Sal de las sombras! ...¡La voz resuena dentro de mi cabeza!",
+          "en": "Who's there?! Come out of the shadows! ...The voice is echoing inside my skull!"
+        },
+        "sfx": "heartbeat",
+        "fx": "shake"
+      },
+      {
+        "speaker": "VOZ DEL ABISMO",
+        "mood": "eerie",
+        "side": "right",
+        "text": {
+          "es": "[color=#A26EEC]«Tú quieres más y más poder, ¿no es cierto? Para reducirlos a cenizas... ¡ENTONCES BÉBELA! ¡TÓMATE HASTA LA ÚLTIMA GOTA!»[/color]",
+          "en": "[color=#A26EEC]\"You want more and more power, don't you? Enough to burn them to ashes... THEN DRINK IT! DOWN TO THE VERY LAST DROP!\"[/color]"
+        },
+        "sfx": "invert",
+        "fx": "flash_crimson"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¡AAGH!! ¡ME QUEMA POR DENTRO! ¡Siento que mis venas se desgarran—! ¡No puedo... respirar...!",
+          "en": "AAGH!! IT'S BURNING ME ALIVE FROM THE INSIDE! My veins feel like they're tearing apart—! I can't... breathe...!"
+        },
+        "sfx": "potion",
+        "fx": "heartbeat_agony"
+      },
+      {
+        "speaker": "SISTEMA // MEDICINA SECRETA",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "Has ingerido [color=#EC4866]Medicina Secreta del Dios de la Venganza[/color]. Visión en la oscuridad amplificada. Poder latente despertando...",
+          "en": "Consumed [color=#EC4866]Secret Medicine of the God of Vengeance[/color]. Dark-vision amplified. Latent power awakening..."
+        },
+        "sfx": "invert",
+        "fx": "invert_screen"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "...¿Cuánto tiempo estuve tirado en el suelo? El dolor desapareció... y ahora veo con claridad incluso en la oscuridad. Solo queda el [color=#EC4866]tercer cofre[/color].",
+          "en": "...How long was I collapsed on the stone? The pain is gone... and now I can see clearly even in the dark. Only the [color=#EC4866]third chest[/color] remains."
+        },
+        "sfx": "ui_move",
+        "fx": "tension_clear"
+      }
+    ],
+    "act2_chest_need_bottle": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "Un escalofrío me recorre al mirar este tercer cofre... Mejor reviso los otros dos primero.",
+          "en": "A chill runs down my spine looking at this third chest... I'd better check the other two first."
+        },
+        "sfx": "ui_move",
+        "fx": "none"
+      }
+    ],
+    "act2_chest_3_mimic_ambush": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¡¿QUÉ—?! ¡¡ERA UN IMITADOR DE VERDAD!! ¡¡MIS COSTILLAS— MI BRAZO IZQUIERDO!! (Vita: [color=#EC4866]42 / 60[/color])",
+          "en": "WHAT—?! IT REALLY WAS A MIMIC!! MY RIBS— MY LEFT ARM!! (HP: [color=#EC4866]42 / 60[/color])"
+        },
+        "sfx": "monster",
+        "fx": "heartbeat_agony",
+        "bgm": "silence"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¡Nivel 500...?! ¡Un monstruo Nivel 500 contra un Nivel 1! ¡Tengo que curar esta hemorragia ahora mismo! [color=#44D8CC]¡SANACIÓN![/color]",
+          "en": "Level 500...?! A Level 500 monster against a Level 1! I have to stop this bleeding right now! [color=#44D8CC]HEAL![/color]"
+        },
+        "sfx": "heal",
+        "fx": "flash_cyan"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "...Espera. ¿Qué es esta aura negra y carmesí retorciendo mi luz curativa? ¿Mi propia magia está... [color=#EC4866]invirtiéndose[/color]?!",
+          "en": "...Wait. What is this black and crimson aura twisting my healing light? Is my own magic... [color=#EC4866]reversing[/color]?!"
+        },
+        "sfx": "invert_flip",
+        "fx": "invert_screen"
+      },
+      {
+        "speaker": "SISTEMA // HABILIDAD ÚNICA",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "[color=#EC4866][Malicia del Dios de la Venganza][/color] activada: [color=#EC4866]Reversión Maliciosa (Avanzada)[/color]. Invierte [color=#44D8CC]Sanación[/color] en [color=#EC4866]Olas de Erosión (360°)[/color].",
+          "en": "[color=#EC4866][Malice of the God of Vengeance][/color] active: [color=#EC4866]Malicious Reversal (Advanced)[/color]. Inverts [color=#44D8CC]Heal[/color] into [color=#EC4866]Waves of Erosion (360°)[/color]."
+        },
+        "sfx": "invert",
+        "fx": "tension_crimson"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "Así que esto era lo que escondía la botella... Si puedo invertir la curación para pudrir la vida misma... [color=#EC4866]¡Ven aquí, Imitador Nivel 500![/color]",
+          "en": "So this is what was sleeping inside that bottle... If I can invert healing to rot life itself... [color=#EC4866]Come at me, Level 500 Imitator![/color]"
+        },
+        "sfx": "ui_confirm",
+        "fx": "flash_crimson"
+      }
+    ],
+    "battle1_start": [
+      {
+        "speaker": "SISTEMA // COMBATE",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "Usa [color=#44D8CC]Sanar[/color] para recuperar HP y cargar [color=#44D8CC]Polaridad[/color]. Luego desata [color=#EC4866]¡Olas de Erosión![/color] (esfera 360°) para corroer al Imitador Nv. 500.",
+          "en": "Use [color=#44D8CC]Heal[/color] to recover HP and charge [color=#44D8CC]Polarity[/color]. Then unleash [color=#EC4866]Waves of Erosion![/color] (360° sphere) to corrode the Lv. 500 Imitator."
+        },
+        "sfx": "ui_confirm",
+        "fx": "tension_clear"
+      }
+    ],
+    "battle1_first_erosion": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "[color=#EC4866]¡OLAS DE EROSIÓN![/color] ¡La magia curativa invertida se expande en 360° y pudre la madera y la carne por igual!",
+          "en": "[color=#EC4866]WAVES OF EROSION![/color] Inverted healing magic expands 360° and rots wood and flesh alike!"
+        },
+        "sfx": "invert",
+        "fx": "invert_screen"
+      }
+    ],
+    "battle1_regen_flip": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "¿Intentas curarte? [color=#EC4866]¡Reversión Maliciosa convierte tu propia regeneración en veneno mortal![/color]",
+          "en": "Trying to regenerate? [color=#EC4866]Malicious Reversal turns your own healing into lethal decay![/color]"
+        },
+        "sfx": "invert_flip",
+        "fx": "invert_screen"
+      }
+    ],
+    "battle1_low_hp": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "Su lengua y caparazón se deshacen en cenizas negras... ¡Un golpe más y caerá un Nivel 500!",
+          "en": "Its tongue and shell are crumbling into black ash... One more strike and a Level 500 falls!"
+        },
+        "sfx": "ui_move",
+        "fx": "none"
+      }
+    ],
+    "act4_post_mimic_blessing": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "*Jadea...* Lo logré... De verdad derribé a un monstruo Nivel 500 siendo un simple Curador...",
+          "en": "*Pants...* I did it... I actually brought down a Level 500 monster as a lowly Healer..."
+        },
+        "sfx": "none",
+        "fx": "tension_clear"
+      },
+      {
+        "speaker": "SISTEMA // CONQUISTA",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "Has conquistado con éxito: [color=#EAC262]Imitador (Nivel 500)[/color]. Se activa [color=#EAC262][Protección Divina de los Dioses][/color].",
+          "en": "Successfully conquered: [color=#EAC262]Imitator (Level 500)[/color]. [color=#EAC262][Divine Protection of the Gods][/color] activated."
+        },
+        "sfx": "victory",
+        "fx": "flash_gold"
+      }
+    ],
+    "act4_level_150_reveal": [
+      {
+        "speaker": "SISTEMA // NIVEL",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "¡BEEP! ¡BEEP! ¡BEEP! ¡Has subido del [color=#44D8CC]Nivel 1[/color] al [color=#EAC262]Nivel 150[/color]! Vita: 9000 · Maná: 7500 · Nueva habilidad: [color=#44D8CC]Mejorar Defensa[/color].",
+          "en": "BEEP! BEEP! BEEP! Leveled up from [color=#44D8CC]Level 1[/color] to [color=#EAC262]Level 150[/color]! HP: 9000 · MP: 7500 · New skill: [color=#44D8CC]Enhance Defense[/color]."
+        },
+        "sfx": "heal",
+        "fx": "flash_gold"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "¿Nivel 150 de un solo golpe...? Siento una fuerza completamente distinta recorriendo mi cuerpo. Delante se alzan unas [color=#EAC262]enormes puertas talladas[/color].",
+          "en": "Level 150 in a single leap...? A completely different strength is surging through my body. Ahead stand [color=#EAC262]massive carved doors[/color]."
+        },
+        "sfx": "ui_move",
+        "fx": "none"
+      }
+    ],
+    "act4_erode_door": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "Ni loco voy a empujar estas puertas con las manos y caer en otra trampa. [color=#EC4866]¡Ola de Erosión![/color]",
+          "en": "No way I'm pushing these doors by hand and walking into another trap. [color=#EC4866]Wave of Erosion![/color]"
+        },
+        "sfx": "invert",
+        "fx": "invert_screen"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "Un agujero circular limpio... Espera: al otro lado no hay oscuridad. Es un [color=#EAC262]santuario blanco[/color] reluciente... ¡y hay un [color=#EAC262]bastón flotando[/color] en el centro!",
+          "en": "A clean circular hole... Wait: there's no darkness on the other side. It's a gleaming [color=#EAC262]white sanctuary[/color]... and a [color=#EAC262]staff is floating[/color] in the center!"
+        },
+        "sfx": "ui_confirm",
+        "fx": "flash_white"
+      }
+    ],
+    "act4_sanctuary_ambush": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "¡Igual que en los juegos de fantasía! ¡He esperado tanto por un momento así! Por fin puedo conseguir un botín de verdad...",
+          "en": "Just like in fantasy games! I've waited so long for a moment like this! Finally, I can get real loot..."
+        },
+        "sfx": "ui_move",
+        "fx": "none",
+        "bgm": "duck"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "...¿Eh? ¿Qué es ese estruendo? ¡Toda la habitación está temblando! ¡EL TECHO SE ESTÁ AGRIETANDO—!",
+          "en": "...Huh? What is that roaring sound? The entire room is shaking! THE CEILING IS CRACKING OPEN—!"
+        },
+        "sfx": "hit",
+        "fx": "rumble_heavy",
+        "bgm": "silence"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "[color=#EC4866]¿¡ESTÁS BROMEANDO?! ¿¡EL BASTÓN TIENE UN GUARDIÁN?![/color] ¡Esa armadura gigante se mueve sola!",
+          "en": "[color=#EC4866]ARE YOU KIDDING ME?! THE STAFF HAS A GUARDIAN?![/color] That colossal suit of armor is moving on its own!"
+        },
+        "sfx": "monster",
+        "fx": "tension_crimson"
+      }
+    ],
+    "battle2_start": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "No sé qué pasará si recibo un golpe directo de esa gran espada... [color=#44D8CC]¡Mejorar Defensa![/color] Y cuando su hoja se atasque, desataré [color=#EC4866]¡Olas de Erosión![/color]",
+          "en": "I don't know what'll happen if I take a direct hit from that greatsword... [color=#44D8CC]Enhance Defense![/color] And the instant its blade sticks, I'll unleash [color=#EC4866]Waves of Erosion![/color]"
+        },
+        "sfx": "guard",
+        "fx": "tension_clear"
+      }
+    ],
+    "battle2_sword_stuck": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "¿Su espada quedó atascada en el mármol? [color=#EC4866]¡Esta es mi oportunidad! ¡OLA DE EROSIÓN![/color]",
+          "en": "Its sword got stuck in the marble?! [color=#EC4866]This is my chance! WAVE OF EROSION![/color]"
+        },
+        "sfx": "invert",
+        "fx": "invert_screen"
+      }
+    ],
+    "battle2_armor_kick": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "agony",
+        "side": "left",
+        "text": {
+          "es": "¿Lo que acaba de pasar... me patearon contra el muro?! Afortunadamente mejoré mi defensa, de lo contrario estaría muerto... ¡Esta vez no me confiaré!",
+          "en": "What just happened... did it kick me into the wall?! Good thing I cast Enhance Defense, otherwise I'd be dead... I won't get careless this time!"
+        },
+        "sfx": "heartbeat",
+        "fx": "heartbeat_agony"
+      }
+    ],
+    "battle2_final_wave": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "[color=#EC4866]¡¡¡OLA DE EROSIÓN!!![/color] ...Se acabó.",
+          "en": "[color=#EC4866]WAVE OF EROSION!!![/color] ...It's over."
+        },
+        "sfx": "invert_flip",
+        "fx": "invert_screen"
+      }
+    ],
+    "act4_post_armor_status": [
+      {
+        "speaker": "SISTEMA // HABILIDAD RARA",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "[color=#A26EEC]¡IMITACIÓN DE LA VIDA RECIBIDA![/color] Habilidad rara de imitadores de alto nivel que permite falsificar la información de tu pantalla de Estado.",
+          "en": "[color=#A26EEC]IMITATION OF LIFE RECEIVED![/color] A rare skill of high-tier mimics that lets you fabricate information shown on your Status window."
+        },
+        "sfx": "pact",
+        "fx": "tension_clear"
+      },
+      {
+        "speaker": "SISTEMA // CONQUISTA",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "Has conquistado con éxito: [color=#EAC262]Imita «La Armadura Gigante» (Nivel 400)[/color]. ¡Has subido al [color=#EAC262]Nivel 212[/color]!",
+          "en": "Successfully conquered: [color=#EAC262]Mimic \"The Giant Armor\" (Level 400)[/color]. You reached [color=#EAC262]Level 212[/color]!"
+        },
+        "sfx": "victory",
+        "fx": "flash_gold"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "hollow",
+        "side": "left",
+        "text": {
+          "es": "De modo que esa armadura también era un imitador... Nivel 212, qué número tan extraño. No importa cuán alto sea mi nivel, mis habilidades mágicas siguen siendo nivel 5...",
+          "en": "So that armor was a mimic too... Level 212, what a strange number. No matter how high my level climbs, my magic skills are still stuck at level 5..."
+        },
+        "sfx": "none",
+        "fx": "tension_dark",
+        "bgm": "duck"
+      },
+      {
+        "speaker": "PRINCESA ARIES",
+        "mood": "mocking",
+        "side": "right",
+        "text": {
+          "es": "«Eres el más débil.»",
+          "en": "\"You are the weakest.\""
+        },
+        "sfx": "heartbeat",
+        "fx": "tension_crimson",
+        "bgm": "silence"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "inverted",
+        "side": "left",
+        "text": {
+          "es": "...No. Ya lo sé. Y aun así, voy a salir de este abismo y reducirlos a todos a cenizas.",
+          "en": "...No. I already know. And even so, I am climbing out of this abyss and burning every last one of you to ashes."
+        },
+        "sfx": "ui_confirm",
+        "fx": "tension_clear"
+      }
+    ],
+    "act4_pickup_staff": [
+      {
+        "speaker": "SISTEMA // HERRAMIENTA MÁGICA",
+        "mood": "system",
+        "side": "center",
+        "text": {
+          "es": "Herramienta Mágica: [color=#EAC262][La Ira de los Santos][/color] recibida. Un bastón que contiene la magia santa intermedia del elemento [color=#44D8CC][Luz Santa][/color].",
+          "en": "Magic Tool: [color=#EAC262][Wrath of the Saints][/color] received. A staff imbued with intermediate holy magic of the [color=#44D8CC][Holy Light][/color] element."
+        },
+        "sfx": "heal",
+        "fx": "flash_gold"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "¿Herramienta mágica...? Allí, contra el muro blanco, hay una [color=#EAC262]escalera hacia arriba[/color].",
+          "en": "A magic tool...? Over there against the white wall stands a [color=#EAC262]ladder leading upward[/color]."
+        },
+        "sfx": "ui_move",
+        "fx": "none"
+      }
+    ],
+    "act4_ladder_need_staff": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "Antes de subir por esa escalera, debería recoger el [color=#EAC262]bastón flotante[/color] que protegía la armadura.",
+          "en": "Before climbing that ladder, I should pick up the [color=#EAC262]floating staff[/color] the armor was guarding."
+        },
+        "sfx": "ui_move",
+        "fx": "none"
+      }
+    ],
+    "act4_ladder_ending": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "...Bien.",
+          "en": "...Good."
+        },
+        "sfx": "none",
+        "fx": "none",
+        "bgm": "duck"
+      },
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "Algún día será útil.",
+          "en": "Someday, this will be useful."
+        },
+        "sfx": "victory",
+        "fx": "none"
+      }
+    ]
+  }
+}
