@@ -101,7 +101,7 @@ func _build_body() -> void:
 	add_child(_dust)
 
 	_reversal_orbs = Node2D.new()
-	_reversal_orbs.position = Vector2(0, -28)
+	_reversal_orbs.position = Vector2(0, -46)
 	add_child(_reversal_orbs)
 	for i in 2:
 		var shard := Polygon2D.new()
@@ -110,18 +110,16 @@ func _build_body() -> void:
 		shard.color = GameState.COLORS["crimson_invert"]
 		_reversal_orbs.add_child(shard)
 
-	# AnimatedSprite2D 16-bit Pixel Art (uniforme escolar + corbata roja)
+	# AnimatedSprite2D Dark Manga Pixel Art (uniforme escolar canonico 4x4 de 64x112)
 	_anim = AnimatedSprite2D.new()
 	_anim.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_anim.scale = Vector2(3.0, 3.0)
-	_anim.position = Vector2(0, -34)
-	_anim.sprite_frames = NPC_HELPER.build_frames_from_sheet("res://assets/spritesheets/masamune_school_sheet.png")
+	NPC_HELPER.configure_sprite_for_sheet(_anim, "res://assets/spritesheets/masamune_school_sheet.png")
 	add_child(_anim)
 	_anim.play(&"idle_down")
 
 	# Antorcha pixel art (Cap. 2 en el laberinto oscuro!)
 	_torch_node = Node2D.new()
-	_torch_node.position = Vector2(18, -26)
+	_torch_node.position = Vector2(20, -46)
 	_torch_node.visible = false
 	add_child(_torch_node)
 
@@ -157,7 +155,7 @@ func _build_body() -> void:
 	add_child(_interact_area)
 
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.position = Vector2(-94, -108)
+	_prompt_panel.position = Vector2(-94, -124)
 	_prompt_panel.custom_minimum_size = Vector2(188, 28)
 	var psb := UITheme.make_dark_panel(GameState.COLORS["cyan_heal"], 0, 2)
 	psb.content_margin_left = 8
@@ -187,7 +185,7 @@ func _physics_process(delta: float) -> void:
 		_reversal_orbs.rotation += delta * 2.4
 	if _torch_node and _torch_node.visible:
 		_torch_flame.scale = Vector2(1.0 + sin(_torch_time * 16.0) * 0.14, 1.0 + cos(_torch_time * 20.0) * 0.18)
-		_torch_node.position.x = -18.0 if _facing == &"left" else 18.0
+		_torch_node.position.x = -20.0 if _facing == &"left" else 20.0
 
 	if GameState.input_locked or GameState.battle_active:
 		velocity = Vector2.ZERO
