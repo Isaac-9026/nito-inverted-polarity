@@ -34,10 +34,12 @@ var _stage: Node2D
 var _bg_sprite: Sprite2D
 var _masa_node: Node2D
 var _masa_sprite: Sprite2D
+var _masa_mat: ShaderMaterial
 var _masa_def_circle: Line2D
 
 var _enemy_node: Node2D
 var _enemy_sprite: Sprite2D
+var _enemy_mat: ShaderMaterial
 var _enemy_aura_ring: Line2D
 
 # UI
@@ -65,7 +67,18 @@ var _btn_surge: Button
 
 var _defeat_overlay: Control
 var _defeat_tip: Label
-var _shake_amount: float = 0.0
+# Game-feel: real-time quadratic trauma shake + overlap-safe hit-stop + zoom offset
+var _trauma: float = 0.0
+var _shake_t: float = 0.0
+var _shake_last_usec: int = 0
+var _shake_offset: Vector2 = Vector2.ZERO
+var _zoom_offset: Vector2 = Vector2.ZERO
+var _hitstop_until_usec: int = 0
+var _hitstop_prev_scale: float = 1.0
+var _masa_pop_tw: Tween
+var _enemy_pop_tw: Tween
+var _masa_hp_tw: Tween
+var _enemy_hp_tw: Tween
 var _time: float = 0.0
 
 
@@ -78,6 +91,17 @@ func _ready() -> void:
 	_build_ui()
 	GameState.language_changed.connect(_refresh_ui)
 	call_deferred("start_encounter")
+
+
+func _exit_tree() -> void:
+	_restore_hitstop()
+	_trauma = 0.0
+	_shake_offset = Vector2.ZERO
+	_zoom_offset = Vector2.ZERO
+	if _stage != null:
+		_stage.position = Vector2.ZERO
+		_stage.scale = Vector2.ONE
+		_stage.rotation = 0.0
 
 
 func _is_armor_boss() -> bool:
@@ -104,9 +128,16 @@ func start_encounter() -> void:
 	_masa_node.position = MASA_POS
 	_masa_node.scale = Vector2.ONE
 	_masa_node.modulate = Color.WHITE
+	_masa_sprite.scale = Vector2(3.3, 3.3)
 	_enemy_node.position = ENEMY_POS
 	_enemy_node.scale = Vector2.ONE
 	_enemy_node.modulate = Color.WHITE
+	if _masa_mat != null:
+		_masa_mat.set_shader_parameter("flash_amount", 0.0)
+		_masa_mat.set_shader_parameter("dissolve_amount", 0.0)
+	if _enemy_mat != null:
+		_enemy_mat.set_shader_parameter("flash_amount", 0.0)
+		_enemy_mat.set_shader_parameter("dissolve_amount", 0.0)
 
 	AudioManager.play_bgm(&"boss_armor" if _is_armor_boss() else &"boss", 0.9, -12.0)
 	GameState.start_battle(_enemy_id)
@@ -143,6 +174,10 @@ func _apply_boss_visuals() -> void:
 		_enemy_sprite.texture = load(enemy_path)
 	_enemy_sprite.scale = Vector2(3.1, 3.1) if _is_armor_boss() else Vector2(3.3, 3.3)
 	_enemy_aura_ring.default_color = GameState.COLORS["cyan_heal"] if _is_armor_boss() else GameState.COLORS["gold_emissary"]
+	if _enemy_mat != null:
+		_enemy_mat.set_shader_parameter("left_bias", 0.15 if _is_armor_boss() else 0.85)
+		_enemy_mat.set_shader_parameter("sway_amp", 0.0022 if _is_armor_boss() else 0.0065)
+		_enemy_mat.set_shader_parameter("sway_speed", 1.8 if _is_armor_boss() else 3.2)
 
 
 func _play_trigger_once(scene_id: StringName) -> void:
@@ -264,6 +299,12 @@ func _build_combatants() -> void:
 		_masa_sprite.texture = load("res://assets/art/sprites/masamune_battle_px.png")
 	_masa_sprite.scale = Vector2(3.3, 3.3)
 	_masa_sprite.position = Vector2(0, -10)
+	if ResourceLoader.exists("res://scenes/shaders/combat_sprite_fx.gdshader"):
+		_masa_mat = ShaderMaterial.new()
+		_masa_mat.shader = load("res://scenes/shaders/combat_sprite_fx.gdshader")
+		_masa_mat.set_shader_parameter("sway_amp", 0.0032)
+		_masa_mat.set_shader_parameter("sway_speed", 2.3)
+		_masa_sprite.material = _masa_mat
 	_masa_node.add_child(_masa_sprite)
 
 	# Jefe (Imitador Nv. 500 o La Armadura Gigante Nv. 400 — 16-bit Pixel Art)
@@ -288,6 +329,10 @@ func _build_combatants() -> void:
 	_enemy_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_enemy_sprite.scale = Vector2(3.3, 3.3)
 	_enemy_sprite.position = Vector2(0, -16)
+	if ResourceLoader.exists("res://scenes/shaders/combat_sprite_fx.gdshader"):
+		_enemy_mat = ShaderMaterial.new()
+		_enemy_mat.shader = load("res://scenes/shaders/combat_sprite_fx.gdshader")
+		_enemy_sprite.material = _enemy_mat
 	_enemy_node.add_child(_enemy_sprite)
 
 
@@ -535,6 +580,10 @@ func _build_defeat_overlay() -> void:
 
 
 func _process(delta: float) -> void:
+	# Overlap-safe real-time hit-stop release (game-feel Pattern 2)
+	if _hitstop_until_usec > 0 and Time.get_ticks_usec() >= _hitstop_until_usec:
+		_restore_hitstop()
+
 	_time += delta
 	if _masa_node and not _busy:
 		_masa_node.position.y = MASA_POS.y + roundf(sin(_time * 2.4) * 3.0)
@@ -545,14 +594,26 @@ func _process(delta: float) -> void:
 		var low := _enemy_hp <= int(_enemy_max_hp * 0.35)
 		if not _busy:
 			_enemy_node.position.y = ENEMY_POS.y + roundf(sin(_time * 2.8) * 3.5)
-			_enemy_node.position.x = ENEMY_POS.x + (randf_range(-3.0, 3.0) if low else 0.0)
+			_enemy_node.position.x = ENEMY_POS.x + (sin(_time * 34.0) * 2.0 if low else 0.0)
 		_enemy_aura_ring.scale = Vector2.ONE * (1.0 + sin(_time * 2.2) * 0.04)
 
-	if _shake_amount > 0.1:
-		_stage.position = Vector2(roundf(randf_range(-_shake_amount, _shake_amount)), roundf(randf_range(-_shake_amount, _shake_amount)))
-		_shake_amount = lerpf(_shake_amount, 0.0, delta * 14.0)
+	# Real-time quadratic trauma screen shake (game-feel Pattern 1 — decays smoothly even at time_scale ~0!)
+	if _trauma > 0.0:
+		var now := Time.get_ticks_usec()
+		var real_dt := clampf(float(now - _shake_last_usec) / 1_000_000.0, 0.0, 0.05)
+		_shake_last_usec = now
+		_trauma = maxf(_trauma - 1.55 * real_dt, 0.0)
+		var sq := _trauma * _trauma
+		_shake_t += real_dt * 34.0
+		_shake_offset = Vector2(
+			roundf(sin(_shake_t * 1.73) * 18.0 * sq),
+			roundf(sin(_shake_t * 2.31) * 13.0 * sq)
+		)
 	else:
-		_stage.position = Vector2.ZERO
+		_shake_offset = Vector2.ZERO
+
+	if _stage != null:
+		_stage.position = _zoom_offset + _shake_offset
 
 
 func _on_action_heal() -> void:
@@ -564,6 +625,9 @@ func _on_action_heal() -> void:
 	var heal_amt := 52 if _is_armor_boss() else 34
 	var healed := GameState.heal_player(heal_amt)
 	GameState.add_polarity(1)
+	_pop_masa(Vector2(0.88, 1.14), 0.22)
+	_flash_material(_masa_mat, GameState.COLORS["cyan_heal"], 0.20)
+	_trigger_feedback(&"small")
 	_spawn_pixel_ring(MASA_POS + Vector2(0, 96), GameState.COLORS["cyan_heal"], 120.0, 0.42)
 	_spawn_burst(MASA_POS, GameState.COLORS["cyan_heal"], 22)
 	_spawn_floating_text(MASA_POS + Vector2(0, -135), "+%d HP  +1 POL" % healed, GameState.COLORS["cyan_heal"])
@@ -591,12 +655,13 @@ func _on_action_erosion() -> void:
 			await _play_trigger_once(&"battle1_first_erosion")
 
 	var lunge := create_tween()
-	lunge.tween_property(_masa_node, "position:x", MASA_POS.x + 56.0, 0.14).set_ease(Tween.EASE_OUT)
+	lunge.tween_property(_masa_node, "position:x", MASA_POS.x + 56.0, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_pop_masa(Vector2(1.18, 0.86), 0.18)
 	await lunge.finished
 
-	# ICONICA ESFERA 360° DE OLAS DE EROSION (Cap. 2 del manga!)
+	# ICONICA ESFERA 360° DE OLAS DE EROSION + SHADER POST-FX DE POLARIDAD INVERTIDA (Cap. 2!)
 	GameState.fx_requested.emit(&"invert_screen")
-	_camera_punch_zoom(ENEMY_POS, 1.12, 0.30)
+	_camera_punch_zoom(ENEMY_POS, 1.13, 0.34)
 	_spawn_360_erosion_sphere(MASA_POS + Vector2(20, -10))
 
 	var base_dmg := 76 if _is_armor_boss() else 52
@@ -607,19 +672,19 @@ func _on_action_erosion() -> void:
 		_enemy_corrosion_turns = 2
 		GameState.buffs_inverted += 1
 		base_dmg = 98 if _is_armor_boss() else 66
-		_shake(16.0)
-		_spawn_burst(ENEMY_POS, GameState.COLORS["crimson_invert"], 42)
+		_trigger_feedback(&"large")
+		_spawn_burst(ENEMY_POS, GameState.COLORS["crimson_invert"], 46)
 		var flip_txt := "¡ARMADURA CORROÍDA!" if _is_armor_boss() else "¡REGENERACIÓN INVERTIDA!"
 		_spawn_floating_text(ENEMY_POS + Vector2(0, -150), flip_txt, GameState.COLORS["crimson_invert"])
 		_set_log("[color=#EC4866]¡OLAS DE EROSIÓN (360°)![/color] La energía oscura deshace la defensa enemiga e inflige [color=#EC4866]Corrosión[/color].")
 	else:
 		AudioManager.play_sfx(&"invert", 0.02, -2.5)
-		_shake(12.0)
-		_spawn_burst(ENEMY_POS, GameState.COLORS["crimson_invert"], 32)
+		_trigger_feedback(&"large")
+		_spawn_burst(ENEMY_POS, GameState.COLORS["crimson_invert"], 36)
 		_set_log("Masamune expande [color=#EC4866]¡Olas de Erosión![/color] en 360°, corroyendo al enemigo desde el centro.")
 
-	await get_tree().create_timer(0.22).timeout
-	_apply_damage_to_enemy(base_dmg, GameState.COLORS["crimson_invert"])
+	await get_tree().create_timer(0.18, true, false, true).timeout
+	_apply_damage_to_enemy(base_dmg, GameState.COLORS["crimson_invert"], true, true)
 	var drained := GameState.heal_player(22 if _is_armor_boss() else 16)
 	if drained > 0:
 		_spawn_floating_text(MASA_POS + Vector2(36, -110), "+%d DRENADO" % drained, GameState.COLORS["cyan_heal"])
@@ -636,11 +701,12 @@ func _on_action_pulse() -> void:
 	_busy = true
 	_refresh_ui()
 	AudioManager.play_sfx(&"hit")
+	_pop_masa(Vector2(1.14, 0.90), 0.16)
 	_spawn_slash_beam(MASA_POS + Vector2(80, -24), ENEMY_POS + Vector2(-70, -10), GameState.COLORS["crimson_invert"])
-	await get_tree().create_timer(0.12).timeout
-	_shake(6.0)
-	_spawn_burst(ENEMY_POS, GameState.COLORS["ink_light"], 16)
-	_apply_damage_to_enemy(26 if _is_armor_boss() else 18, GameState.COLORS["ink_light"])
+	await get_tree().create_timer(0.12, true, false, true).timeout
+	_trigger_feedback(&"medium")
+	_spawn_burst(ENEMY_POS, GameState.COLORS["ink_light"], 18)
+	_apply_damage_to_enemy(26 if _is_armor_boss() else 18, GameState.COLORS["ink_light"], true, false)
 	_set_log("Masamune dispara un [color=#F2F4F8]Pulso Invertido[/color] rápido.")
 	await _end_player_turn()
 
@@ -652,6 +718,9 @@ func _on_action_guard() -> void:
 	_refresh_ui()
 	_player_guard_turns = 2 if _is_armor_boss() else 1
 	AudioManager.play_sfx(&"guard")
+	_pop_masa(Vector2(1.16, 0.86), 0.20)
+	_flash_material(_masa_mat, GameState.COLORS["cyan_heal"], 0.22)
+	_trigger_feedback(&"small")
 	_spawn_pixel_ring(MASA_POS + Vector2(0, 118), GameState.COLORS["cyan_heal"], 125.0, 0.40)
 	if _is_armor_boss():
 		_spawn_floating_text(MASA_POS + Vector2(0, -135), "MEJORAR DEFENSA (2 TURNOS)", GameState.COLORS["cyan_heal"])
@@ -670,7 +739,10 @@ func _on_action_surge() -> void:
 	_enemy_fracture_turns = 2
 	AudioManager.play_sfx(&"summon", 0.02, -3.0)
 	GameState.fx_requested.emit(&"flash_crimson")
-	_shake(10.0)
+	_pop_masa(Vector2(0.84, 1.20), 0.24)
+	_flash_material(_masa_mat, GameState.COLORS["violet_pact"], 0.26)
+	_flash_material(_enemy_mat, GameState.COLORS["violet_pact"], 0.24)
+	_trigger_feedback(&"medium")
 	_spawn_burst(MASA_POS, GameState.COLORS["violet_pact"], 26)
 	_spawn_burst(ENEMY_POS, GameState.COLORS["violet_pact"], 20)
 	_spawn_floating_text(MASA_POS + Vector2(0, -135), "-12 HP  ¡POLARIDAD MÁX!", GameState.COLORS["violet_pact"])
@@ -799,8 +871,8 @@ func _animate_enemy_lunge(raw_dmg: int, is_heavy: bool) -> void:
 		_camera_punch_zoom(MASA_POS, 1.12, 0.24)
 	_spawn_fang_slashes(MASA_POS)
 	_apply_damage_to_player(raw_dmg, is_heavy)
-	await _hitstop(0.075 if is_heavy else 0.04)
-	await get_tree().create_timer(0.10).timeout
+	_trigger_feedback(&"large" if is_heavy else &"medium")
+	await get_tree().create_timer(0.14 if is_heavy else 0.10, true, false, true).timeout
 
 	var ret_tw := create_tween().set_parallel(true)
 	ret_tw.tween_property(_enemy_node, "position:x", ENEMY_POS.x, 0.22).set_ease(Tween.EASE_OUT)
@@ -819,7 +891,7 @@ func _advance_enemy_intent() -> void:
 	_current_intent = seq[_enemy_pattern_idx]
 
 
-func _apply_damage_to_enemy(base_amount: int, col: Color, recoil: bool = true) -> void:
+func _apply_damage_to_enemy(base_amount: int, col: Color, recoil: bool = true, is_heavy: bool = false) -> void:
 	var amount := base_amount
 	if _enemy_fracture_turns > 0:
 		amount = int(round(float(amount) * 1.25))
@@ -832,13 +904,15 @@ func _apply_damage_to_enemy(base_amount: int, col: Color, recoil: bool = true) -
 	if remaining > 0:
 		_enemy_hp = maxi(0, _enemy_hp - remaining)
 
-	_spawn_floating_text(ENEMY_POS + Vector2(randf_range(-24, 24), -120), "-%d" % amount, col)
+	_spawn_floating_text(ENEMY_POS + Vector2(randf_range(-24, 24), -120), "-%d" % amount, col, is_heavy)
+	_flash_material(_enemy_mat, Color(1.0, 0.96, 0.98, 1.0) if not is_heavy else GameState.COLORS["crimson_invert"], 0.18 if is_heavy else 0.12)
 	if recoil:
+		_pop_enemy(Vector2(0.84, 1.18) if is_heavy else Vector2(0.90, 1.10), 0.22)
+		var kb := 42.0 if is_heavy else 26.0
 		var tw := create_tween()
-		tw.tween_property(_enemy_node, "modulate", Color(1.9, 0.45, 0.55, 1.0), 0.06)
-		tw.tween_property(_enemy_node, "position:x", ENEMY_POS.x + 28.0, 0.06)
-		tw.tween_property(_enemy_node, "modulate", Color.WHITE, 0.14)
-		tw.tween_property(_enemy_node, "position:x", ENEMY_POS.x, 0.14)
+		tw.set_ignore_time_scale(true)
+		tw.tween_property(_enemy_node, "position:x", ENEMY_POS.x + kb, 0.06).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_enemy_node, "position:x", ENEMY_POS.x, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _apply_damage_to_player(raw_dmg: int, is_heavy: bool) -> void:
@@ -848,17 +922,18 @@ func _apply_damage_to_player(raw_dmg: int, is_heavy: bool) -> void:
 		final_dmg = int(round(float(raw_dmg) * factor))
 		if is_heavy:
 			GameState.add_polarity(1)
-			_spawn_floating_text(MASA_POS + Vector2(0, -162), "¡BLOQUEADO! +1 POL", GameState.COLORS["cyan_heal"])
+			_spawn_floating_text(MASA_POS + Vector2(0, -162), "¡BLOQUEADO! +1 POL", GameState.COLORS["cyan_heal"], true)
 	GameState.damage_player(final_dmg)
-	_shake(14.0 if is_heavy else 7.5)
-	_spawn_burst(MASA_POS, GameState.COLORS["crimson_invert"], 22)
-	_spawn_floating_text(MASA_POS + Vector2(0, -124), "-%d" % final_dmg, GameState.COLORS["crimson_invert"])
+	_spawn_burst(MASA_POS, GameState.COLORS["crimson_invert"], 28 if is_heavy else 18)
+	_spawn_floating_text(MASA_POS + Vector2(0, -124), "-%d" % final_dmg, GameState.COLORS["crimson_invert"], is_heavy)
+	_flash_material(_masa_mat, Color(1.0, 0.92, 0.94, 1.0), 0.16 if is_heavy else 0.11)
+	_pop_masa(Vector2(0.82, 1.18) if is_heavy else Vector2(0.90, 1.10), 0.20)
 
+	var kb := 34.0 if is_heavy else 22.0
 	var tw := create_tween()
-	tw.tween_property(_masa_node, "modulate", Color(1.8, 0.4, 0.45, 1.0), 0.06)
-	tw.tween_property(_masa_node, "position:x", MASA_POS.x - 24.0, 0.06)
-	tw.tween_property(_masa_node, "modulate", Color.WHITE, 0.14)
-	tw.tween_property(_masa_node, "position:x", MASA_POS.x, 0.14)
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(_masa_node, "position:x", MASA_POS.x - kb, 0.06).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_masa_node, "position:x", MASA_POS.x, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _handle_victory() -> void:
@@ -866,17 +941,29 @@ func _handle_victory() -> void:
 	_busy = true
 	_refresh_ui()
 	AudioManager.play_sfx(&"invert_flip", 0.0, -2.0)
-	_shake(18.0)
+	_trigger_feedback(&"large")
+	_flash_material(_enemy_mat, Color(1.0, 0.96, 0.98, 1.0), 0.22)
 	_spawn_burst(ENEMY_POS, GameState.COLORS["crimson_invert"], 56)
-	_spawn_burst(ENEMY_POS, GameState.COLORS["gold_emissary"], 28)
+	_spawn_burst(ENEMY_POS, GameState.COLORS["gold_emissary"], 30)
 
-	var die_tw := create_tween().set_parallel(true)
-	die_tw.tween_property(_enemy_node, "scale", Vector2(0.05, 1.55), 0.65).set_ease(Tween.EASE_IN)
-	die_tw.tween_property(_enemy_node, "modulate:a", 0.0, 0.65)
-	await die_tw.finished
+	# Pixel-grid crimson erosion dissolve shader (godot-shaders!)
+	if _enemy_mat != null:
+		_enemy_mat.set_shader_parameter("dissolve_edge_color", GameState.COLORS["crimson_invert"])
+		var dtw := create_tween().set_parallel(true)
+		dtw.set_ignore_time_scale(true)
+		dtw.tween_method(func(v: float) -> void:
+			_enemy_mat.set_shader_parameter("dissolve_amount", v)
+		, 0.0, 1.0, 0.82).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		dtw.tween_property(_enemy_aura_ring, "modulate:a", 0.0, 0.45)
+		await dtw.finished
+	else:
+		var die_tw := create_tween().set_parallel(true)
+		die_tw.tween_property(_enemy_node, "scale", Vector2(0.05, 1.55), 0.65).set_ease(Tween.EASE_IN)
+		die_tw.tween_property(_enemy_node, "modulate:a", 0.0, 0.65)
+		await die_tw.finished
 
 	GameState.finish_battle(true)
-	await get_tree().create_timer(0.42).timeout
+	await get_tree().create_timer(0.40, true, false, true).timeout
 	victory_completed.emit(_enemy_id)
 
 
@@ -912,7 +999,7 @@ func _refresh_ui(_arg: Variant = null) -> void:
 		("IMITATOR (MIMIC) // LV. 500" if en else "IMITADOR (MIMIC) // NV. 500")
 	)
 
-	_masa_hp_bar.value = GameState.player_hp
+	_tween_bar(_masa_hp_bar, float(GameState.player_hp), true)
 	_masa_hp_text.text = "HP %d / %d%s" % [
 		GameState.player_hp,
 		GameState.player_max_hp,
@@ -927,8 +1014,9 @@ func _refresh_ui(_arg: Variant = null) -> void:
 	]
 	_masa_def_circle.visible = _player_guard_turns > 0
 
-	_enemy_hp_bar.value = _enemy_hp
+	_tween_bar(_enemy_hp_bar, float(_enemy_hp), false)
 	_enemy_hp_text.text = "HP %d / %d%s" % [_enemy_hp, _enemy_max_hp, ("  (+%d ESC)" % _enemy_shield) if _enemy_shield > 0 else ""]
+	_sync_combat_auras()
 
 	var tags: Array[String] = []
 	if _enemy_buff_turns > 0:
@@ -985,14 +1073,115 @@ func _set_log(bbcode: String) -> void:
 	_log_label.text = bbcode
 
 
-func _shake(power: float) -> void:
-	_shake_amount = maxf(_shake_amount, power)
+func _add_trauma(amount: float) -> void:
+	if _trauma <= 0.0:
+		_shake_last_usec = Time.get_ticks_usec()
+	_trauma = minf(_trauma + maxf(0.0, amount), 1.0)
 
 
-func _hitstop(duration: float) -> void:
-	Engine.time_scale = 0.06
-	await get_tree().create_timer(duration, true, false, true).timeout
-	Engine.time_scale = 1.0
+func _request_hitstop(duration: float, slow: float = 0.05) -> void:
+	if duration <= 0.0 or not is_inside_tree():
+		return
+	if _hitstop_until_usec == 0:
+		_hitstop_prev_scale = Engine.time_scale
+	_hitstop_until_usec = maxi(_hitstop_until_usec, Time.get_ticks_usec() + ceili(duration * 1_000_000.0))
+	Engine.time_scale = minf(Engine.time_scale, maxf(slow, 0.0))
+
+
+func _restore_hitstop() -> void:
+	if _hitstop_until_usec > 0:
+		Engine.time_scale = _hitstop_prev_scale
+		_hitstop_until_usec = 0
+
+
+func _trigger_feedback(tier: StringName) -> void:
+	match tier:
+		&"small":
+			_add_trauma(0.18)
+		&"medium":
+			_add_trauma(0.45)
+			_request_hitstop(0.048, 0.06)
+		&"large":
+			_add_trauma(0.86)
+			_request_hitstop(0.115, 0.05)
+
+
+func _flash_material(mat: ShaderMaterial, col: Color, dur: float = 0.14) -> void:
+	if mat == null:
+		return
+	mat.set_shader_parameter("flash_color", col)
+	mat.set_shader_parameter("flash_amount", 1.0)
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_method(func(v: float) -> void:
+		mat.set_shader_parameter("flash_amount", v)
+	, 1.0, 0.0, dur).set_ease(Tween.EASE_OUT)
+
+
+func _pop_masa(stretch: Vector2, dur: float = 0.18) -> void:
+	if _masa_sprite == null:
+		return
+	var base := Vector2(3.3, 3.3)
+	if _masa_pop_tw != null and _masa_pop_tw.is_valid():
+		_masa_pop_tw.kill()
+	_masa_sprite.scale = base * stretch
+	_masa_pop_tw = create_tween()
+	_masa_pop_tw.set_ignore_time_scale(true)
+	_masa_pop_tw.tween_property(_masa_sprite, "scale", base, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _pop_enemy(stretch: Vector2, dur: float = 0.20) -> void:
+	if _enemy_sprite == null:
+		return
+	var base := Vector2(3.1, 3.1) if _is_armor_boss() else Vector2(3.3, 3.3)
+	if _enemy_pop_tw != null and _enemy_pop_tw.is_valid():
+		_enemy_pop_tw.kill()
+	_enemy_sprite.scale = base * stretch
+	_enemy_pop_tw = create_tween()
+	_enemy_pop_tw.set_ignore_time_scale(true)
+	_enemy_pop_tw.tween_property(_enemy_sprite, "scale", base, dur).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _tween_bar(bar: ProgressBar, target_val: float, is_player: bool) -> void:
+	if bar == null:
+		return
+	if is_player:
+		if _masa_hp_tw != null and _masa_hp_tw.is_valid():
+			_masa_hp_tw.kill()
+		_masa_hp_tw = create_tween()
+		_masa_hp_tw.set_ignore_time_scale(true)
+		_masa_hp_tw.tween_property(bar, "value", target_val, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		if _enemy_hp_tw != null and _enemy_hp_tw.is_valid():
+			_enemy_hp_tw.kill()
+		_enemy_hp_tw = create_tween()
+		_enemy_hp_tw.set_ignore_time_scale(true)
+		_enemy_hp_tw.tween_property(bar, "value", target_val, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _sync_combat_auras() -> void:
+	if _masa_mat != null:
+		if _player_guard_turns > 0:
+			_masa_mat.set_shader_parameter("aura_color", GameState.COLORS["cyan_heal"])
+			_masa_mat.set_shader_parameter("aura_amount", 0.92)
+		elif GameState.can_use_drain():
+			_masa_mat.set_shader_parameter("aura_color", GameState.COLORS["crimson_invert"])
+			_masa_mat.set_shader_parameter("aura_amount", 0.72)
+		else:
+			_masa_mat.set_shader_parameter("aura_amount", 0.0)
+
+	if _enemy_mat != null:
+		if _enemy_corrosion_turns > 0:
+			_enemy_mat.set_shader_parameter("aura_color", GameState.COLORS["crimson_invert"])
+			_enemy_mat.set_shader_parameter("aura_amount", 0.95)
+		elif _enemy_buff_turns > 0:
+			_enemy_mat.set_shader_parameter("aura_color", GameState.COLORS["gold_emissary"])
+			_enemy_mat.set_shader_parameter("aura_amount", 0.88)
+		elif _current_intent == EnemyIntent.HEAVY_ATTACK or _current_intent == EnemyIntent.TELEGRAPH_HEAVY:
+			_enemy_mat.set_shader_parameter("aura_color", GameState.COLORS["crimson_invert"])
+			_enemy_mat.set_shader_parameter("aura_amount", 0.55)
+		else:
+			_enemy_mat.set_shader_parameter("aura_amount", 0.0)
 
 
 func _camera_punch_zoom(focus_pos: Vector2, zoom_amt: float, duration: float) -> void:
@@ -1000,11 +1189,12 @@ func _camera_punch_zoom(focus_pos: Vector2, zoom_amt: float, duration: float) ->
 		return
 	var target_offset := focus_pos * (1.0 - zoom_amt)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(_stage, "scale", Vector2.ONE * zoom_amt, duration * 0.35).set_ease(Tween.EASE_OUT)
-	tw.tween_property(_stage, "position", target_offset, duration * 0.35).set_ease(Tween.EASE_OUT)
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(_stage, "scale", Vector2.ONE * zoom_amt, duration * 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: Vector2) -> void: _zoom_offset = v, _zoom_offset, target_offset, duration * 0.34).set_ease(Tween.EASE_OUT)
 	tw.chain().set_parallel(true)
-	tw.tween_property(_stage, "scale", Vector2.ONE, duration * 0.65).set_ease(Tween.EASE_IN_OUT)
-	tw.tween_property(_stage, "position", Vector2.ZERO, duration * 0.65).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_stage, "scale", Vector2.ONE, duration * 0.66).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(v: Vector2) -> void: _zoom_offset = v, target_offset, Vector2.ZERO, duration * 0.66).set_ease(Tween.EASE_IN_OUT)
 
 
 func _spawn_360_erosion_sphere(center_pos: Vector2) -> void:
@@ -1100,21 +1290,28 @@ func _spawn_burst(pos: Vector2, col: Color, amount: int) -> void:
 	get_tree().create_timer(0.8).timeout.connect(p.queue_free)
 
 
-func _spawn_floating_text(pos: Vector2, text_val: String, col: Color) -> void:
+func _spawn_floating_text(pos: Vector2, text_val: String, col: Color, is_crit: bool = false) -> void:
 	var lbl := Label.new()
 	lbl.text = text_val
 	lbl.position = pos - Vector2(150, 0)
-	lbl.custom_minimum_size = Vector2(300, 32)
+	lbl.custom_minimum_size = Vector2(300, 36)
+	lbl.pivot_offset = Vector2(150, 18)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	UITheme.apply_serif(lbl, 17)
+	UITheme.apply_serif(lbl, 22 if is_crit else 17)
 	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.07, 1.0))
+	lbl.add_theme_constant_override("outline_size", 4)
 	lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	lbl.add_theme_constant_override("shadow_offset_x", 2)
 	lbl.add_theme_constant_override("shadow_offset_y", 2)
+	lbl.scale = Vector2(0.55, 0.55)
 	add_child(lbl)
 	var tw := create_tween().set_parallel(true)
-	tw.tween_property(lbl, "position:y", lbl.position.y - 46.0, 0.85).set_ease(Tween.EASE_OUT)
-	tw.tween_property(lbl, "modulate:a", 0.0, 0.85).set_delay(0.25)
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(lbl, "scale", Vector2(1.18, 1.18) if is_crit else Vector2(1.06, 1.06), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "scale", Vector2.ONE, 0.16).set_delay(0.14).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "position:y", lbl.position.y - (58.0 if is_crit else 46.0), 0.88).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(lbl, "modulate:a", 0.0, 0.35).set_delay(0.52)
 	tw.chain().tween_callback(lbl.queue_free)
 
 

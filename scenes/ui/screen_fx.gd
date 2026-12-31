@@ -36,7 +36,7 @@ func _build_layers() -> void:
 	vig_shader.code = """shader_type canvas_item;
 uniform float intensity : hint_range(0.0, 1.0) = 0.52;
 uniform float tightness : hint_range(0.05, 0.6) = 0.28;
-uniform vec3 tint_col = vec3(0.02, 0.02, 0.04);
+uniform vec3 tint_col : source_color = vec3(0.02, 0.02, 0.04);
 void fragment() {
 	vec2 d = UV - vec2(0.5);
 	float v = smoothstep(tightness, 0.78, length(d));
@@ -62,29 +62,9 @@ void fragment() {
 	_invert_rect.size = Vector2(2560, 1440)
 	_invert_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var inv_shader := Shader.new()
-	inv_shader.code = """shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-uniform float amount : hint_range(0.0, 1.0) = 0.0;
-uniform vec2 center = vec2(0.5, 0.5);
-
-void fragment() {
-	vec2 uv = SCREEN_UV;
-	float dist = distance(uv, center);
-	float ring = smoothstep(amount * 1.35, amount * 1.05 - 0.06, dist);
-	vec2 chroma = normalize(uv - center + vec2(0.0001)) * (0.007 * amount);
-	float r = texture(screen_tex, uv + chroma).r;
-	float g = texture(screen_tex, uv).g;
-	float b = texture(screen_tex, uv - chroma).b;
-	vec3 base = vec3(r, g, b);
-	vec3 inv = vec3(1.0) - base;
-	inv = mix(inv, vec3(inv.r * 1.18, inv.g * 0.35, inv.b * 0.68), 0.42);
-	float mask = clamp(amount * (0.45 + 0.65 * ring), 0.0, 1.0);
-	COLOR = vec4(mix(base, inv, mask), 1.0);
-}
-"""
 	_invert_mat = ShaderMaterial.new()
-	_invert_mat.shader = inv_shader
+	if ResourceLoader.exists("res://scenes/shaders/polarity_inversion.gdshader"):
+		_invert_mat.shader = load("res://scenes/shaders/polarity_inversion.gdshader")
 	_invert_rect.material = _invert_mat
 	_invert_copy.add_child(_invert_rect)
 
@@ -185,15 +165,24 @@ func trigger_flash(col: Color, peak_alpha: float = 0.4, duration: float = 0.4) -
 	tw.tween_property(_flash_rect, "color:a", 0.0, duration).set_ease(Tween.EASE_OUT)
 
 
-func trigger_invert_pulse(uv_center: Vector2 = Vector2(0.5, 0.5), duration: float = 0.78) -> void:
+func trigger_invert_pulse(uv_center: Vector2 = Vector2(0.5, 0.5), duration: float = 0.82) -> void:
 	_invert_copy.visible = true
 	_invert_mat.set_shader_parameter("center", uv_center)
 	_invert_mat.set_shader_parameter("amount", 0.0)
-	var tw := create_tween()
-	tw.tween_method(_set_invert_amount, 0.0, 1.0, duration * 0.28).set_ease(Tween.EASE_OUT)
-	tw.tween_method(_set_invert_amount, 1.0, 0.85, duration * 0.22)
-	tw.tween_method(_set_invert_amount, 0.85, 0.0, duration * 0.50).set_ease(Tween.EASE_IN)
-	tw.finished.connect(func() -> void:
+	_invert_mat.set_shader_parameter("shock_radius", 0.0)
+	var tw := create_tween().set_parallel(true)
+	tw.set_ignore_time_scale(true)
+	# Expanding radial shockwave across the viewport
+	tw.tween_method(func(r: float) -> void:
+		_invert_mat.set_shader_parameter("shock_radius", r)
+	, 0.02, 1.68, duration * 0.88).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	# Polarity inversion intensity envelope
+	var amt_tw := create_tween()
+	amt_tw.set_ignore_time_scale(true)
+	amt_tw.tween_method(_set_invert_amount, 0.0, 1.0, duration * 0.24).set_ease(Tween.EASE_OUT)
+	amt_tw.tween_method(_set_invert_amount, 1.0, 0.88, duration * 0.24)
+	amt_tw.tween_method(_set_invert_amount, 0.88, 0.0, duration * 0.52).set_ease(Tween.EASE_IN)
+	amt_tw.finished.connect(func() -> void:
 		_invert_copy.visible = false
 	)
 
