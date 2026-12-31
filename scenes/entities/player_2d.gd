@@ -67,9 +67,46 @@ func walk_cutscene_to(target_pos: Vector2, duration: float = 0.85) -> void:
 		_facing = &"down" if delta.y > 0.0 else &"up"
 	_anim.play("walk_" + String(_facing))
 	var tw := create_tween()
-	tw.tween_property(self, "position", target_pos, duration)
+	tw.tween_property(self, "position", target_pos, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	set_facing(_facing)
+
+
+func climb_ladder_to(target_y: float, duration: float = 1.15) -> void:
+	_facing = &"up"
+	if _anim != null:
+		_anim.play(&"walk_up")
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "position:y", target_y, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(self, "modulate:a", 0.15, duration * 0.45).set_delay(duration * 0.55)
+	# Disparar los pasos como callbacks dentro del propio tween (imposible que haga deadlock!)
+	var step_tw := create_tween()
+	var steps := maxi(2, int(duration / 0.28))
+	for i in steps:
+		step_tw.tween_callback(func() -> void: AudioManager.play_sfx(&"step", 0.08, -11.0))
+		if i < steps - 1:
+			step_tw.tween_interval(duration / float(steps))
+	await tw.finished
+	if step_tw.is_valid():
+		step_tw.kill()
+
+
+func snap_camera() -> void:
+	if _camera != null:
+		_camera.reset_smoothing()
+
+
+func play_encounter_zoom(duration: float = 0.44) -> void:
+	if _camera == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(_camera, "zoom", Vector2(1.20, 1.20), duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	await tw.finished
+
+
+func reset_camera_zoom() -> void:
+	if _camera != null:
+		_camera.zoom = Vector2.ONE
 
 
 func _build_body() -> void:

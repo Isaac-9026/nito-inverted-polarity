@@ -59,7 +59,15 @@ func _ready() -> void:
 	player.call("set_light_enabled", true, _base_torch_energy, _base_torch_scale, _base_torch_col)
 
 	_setup_vault_and_chests()
-	call_deferred("_play_wake_dialogue")
+
+
+func on_zone_entered() -> void:
+	GameState.input_locked = true
+	await get_tree().create_timer(0.32).timeout
+	if is_instance_valid(player):
+		await player.call("walk_cutscene_to", tile_to_world(7, 21) + Vector2(0, 16), 0.45)
+	await get_tree().create_timer(0.15).timeout
+	_play_wake_dialogue()
 
 
 func _carve_rect(x0: int, y0: int, x1: int, y1: int) -> void:

@@ -33,7 +33,11 @@ func _ready() -> void:
 	add_world_label(tile_to_world(12, 4) + Vector2(0, -44), "BARANDA DE LA AZOTEA", GameState.COLORS["ink_light"])
 	add_interactable(rail_pos, 84.0, "[E] ACERCARSE A LA BARANDA", _trigger_rooftop_jump)
 
-	await get_tree().create_timer(0.55).timeout
+
+func on_zone_entered() -> void:
+	if _jumped:
+		return
+	await get_tree().create_timer(0.40).timeout
 	_play_intro()
 
 
@@ -317,5 +321,5 @@ func _play_fall_sequence() -> void:
 	GameState.fx_requested.emit(&"flash_white")
 	AudioManager.play_sfx(&"heal", 0.0, -3.0)
 	await get_tree().create_timer(0.42).timeout
-	_death_card.queue_free()
+	# Mantener _death_card cubriendo la azotea hasta que main.gd libere la escena bajo el fundido (cero parpadeo!)
 	request_zone.emit(&"act1_throne")

@@ -38,7 +38,10 @@ func _ready() -> void:
 	_betrayal_dim.color = Color.WHITE
 	add_child(_betrayal_dim)
 
-	call_deferred("_start_throne_cutscene")
+
+func on_zone_entered() -> void:
+	await get_tree().create_timer(0.38).timeout
+	_start_throne_cutscene()
 
 
 func _paint_canonical_palace() -> void:

@@ -20,6 +20,10 @@ var _world_root: Node2D
 var _ui_layer: CanvasLayer
 var _screen_fx: Control
 var _fade_rect: ColorRect
+var _act_banner: Control
+var _act_eyebrow_lbl: Label
+var _act_title_lbl: Label
+var _act_line: ColorRect
 
 var _title_screen: Control
 var _dialog_box: Control
@@ -38,6 +42,7 @@ var _current_zone_node: Node2D
 
 var _pending_dialog_cb: Callable
 var _transitioning: bool = false
+var _defer_zone_intro: bool = false
 var _direct_battle_mode: bool = false
 var _active_enemy_id: StringName = &"imitador_lv500"
 
@@ -75,7 +80,46 @@ func _ready() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui_layer.add_child(_fade_rect)
 
+	_build_act_banner()
 	_show_title_screen()
+
+
+func _build_act_banner() -> void:
+	_act_banner = Control.new()
+	_act_banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_act_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_act_banner.modulate.a = 0.0
+	_act_banner.visible = false
+	_ui_layer.add_child(_act_banner)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_act_banner.add_child(center)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 8)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(vbox)
+
+	_act_eyebrow_lbl = Label.new()
+	_act_eyebrow_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UITheme.apply_sans(_act_eyebrow_lbl, 13)
+	_act_eyebrow_lbl.add_theme_color_override("font_color", GameState.COLORS["gold_emissary"])
+	vbox.add_child(_act_eyebrow_lbl)
+
+	_act_line = ColorRect.new()
+	_act_line.custom_minimum_size = Vector2(360, 2)
+	_act_line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_act_line.color = GameState.COLORS["crimson_invert"]
+	vbox.add_child(_act_line)
+
+	_act_title_lbl = Label.new()
+	_act_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UITheme.apply_serif(_act_title_lbl, 26)
+	_act_title_lbl.add_theme_color_override("font_color", GameState.COLORS["ink_light"])
+	vbox.add_child(_act_title_lbl)
 
 
 func _reorder_ui_layers() -> void:
@@ -89,6 +133,7 @@ func _reorder_ui_layers() -> void:
 	_ui_layer.move_child(_chapter_end_overlay, _ui_layer.get_child_count() - 1)
 	_ui_layer.move_child(_screen_fx, _ui_layer.get_child_count() - 1)
 	_ui_layer.move_child(_fade_rect, _ui_layer.get_child_count() - 1)
+	_ui_layer.move_child(_act_banner, _ui_layer.get_child_count() - 1)
 
 
 func _show_title_screen() -> void:
@@ -109,22 +154,20 @@ func _on_start_prologue() -> void:
 	if _transitioning:
 		return
 	_direct_battle_mode = false
-	await _fade_to(1.0, 0.25)
+	GameState.input_locked = true
+	await _fade_to(1.0, 0.42)
 	if is_instance_valid(_title_screen):
 		_title_screen.queue_free()
 		_title_screen = null
 	GameState.reset_run()
-	_load_zone(&"act0_rooftop")
-	_touch_hud.call("set_exploration_mode", true)
-	_reorder_ui_layers()
-	await _fade_to(0.0, 0.28)
+	await _transition_to_loaded_zone(&"act0_rooftop", true)
 
 
 func _on_start_direct_battle(enemy_id: StringName = &"imitador_lv500") -> void:
 	if _transitioning:
 		return
 	_direct_battle_mode = true
-	await _fade_to(1.0, 0.24)
+	await _fade_to(1.0, 0.36)
 	if is_instance_valid(_title_screen):
 		_title_screen.queue_free()
 		_title_screen = null
@@ -136,7 +179,8 @@ func _on_start_direct_battle(enemy_id: StringName = &"imitador_lv500") -> void:
 	else:
 		GameState.set_zone(&"act3_mimic_hall")
 	_spawn_battle_scene(enemy_id)
-	await _fade_to(0.0, 0.26)
+	await get_tree().process_frame
+	await _fade_to(0.0, 0.44)
 
 
 func _load_zone(zone_id: StringName) -> void:
@@ -157,6 +201,63 @@ func _load_zone(zone_id: StringName) -> void:
 	zone_inst.connect("request_chapter_end", _on_chapter_end_requested)
 	_world_root.add_child(zone_inst)
 	_current_zone_node = zone_inst
+	if is_instance_valid(zone_inst.get("player")):
+		zone_inst.get("player").call("snap_camera")
+	if not _defer_zone_intro and zone_inst.has_method("on_zone_entered"):
+		zone_inst.call_deferred("on_zone_entered")
+
+
+func _transition_to_loaded_zone(target_zone: StringName, show_card: bool = true) -> void:
+	_transitioning = true
+	GameState.input_locked = true
+	_defer_zone_intro = true
+	_load_zone(target_zone)
+	_touch_hud.call("set_exploration_mode", true)
+	_reorder_ui_layers()
+	_defer_zone_intro = false
+
+	# Deja que la nueva cámara y luces se asienten 2 frames mientras la pantalla sigue en negro
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(_current_zone_node) and is_instance_valid(_current_zone_node.get("player")):
+		_current_zone_node.get("player").call("snap_camera")
+
+	if show_card:
+		await _play_act_banner(target_zone)
+	else:
+		await get_tree().create_timer(0.14).timeout
+
+	await _fade_to(0.0, 0.52)
+	if is_instance_valid(_current_zone_node) and _current_zone_node.has_method("on_zone_entered"):
+		_current_zone_node.call("on_zone_entered")
+
+
+func _play_act_banner(zone_id: StringName) -> void:
+	var raw := DialogueDB.get_ui("zone_" + String(zone_id))
+	if raw.is_empty():
+		await get_tree().create_timer(0.16).timeout
+		return
+	var parts := raw.split("//")
+	if parts.size() >= 2:
+		_act_eyebrow_lbl.text = parts[0].strip_edges()
+		_act_title_lbl.text = parts[1].strip_edges()
+	else:
+		_act_eyebrow_lbl.text = "NITO // POLARIDAD INVERTIDA"
+		_act_title_lbl.text = raw.strip_edges()
+
+	_act_banner.visible = true
+	_act_banner.modulate.a = 0.0
+	_act_line.scale.x = 0.15
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(_act_banner, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_act_line, "scale:x", 1.0, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	await get_tree().create_timer(0.62).timeout
+	var tw_out := create_tween()
+	tw_out.tween_property(_act_banner, "modulate:a", 0.0, 0.26).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	await tw_out.finished
+	_act_banner.visible = false
 
 
 func _on_status_card_requested(mode: StringName) -> void:
@@ -185,10 +286,9 @@ func _on_blessing_choice_requested(on_chosen: Callable) -> void:
 func _on_zone_request_change(target_zone: StringName) -> void:
 	if _transitioning:
 		return
-	await _fade_to(1.0, 0.24)
-	_load_zone(target_zone)
-	_touch_hud.call("set_exploration_mode", true)
-	await _fade_to(0.0, 0.28)
+	GameState.input_locked = true
+	await _fade_to(1.0, 0.45)
+	await _transition_to_loaded_zone(target_zone, true)
 
 
 func _on_zone_request_dialog_scene(scene_id: StringName, on_complete: Callable) -> void:
@@ -216,9 +316,25 @@ func _on_dialog_finished() -> void:
 func _on_zone_request_battle(enemy_id: StringName) -> void:
 	if _transitioning:
 		return
-	await _fade_to(1.0, 0.24)
+	_transitioning = true
+	GameState.input_locked = true
+
+	# Transición cinematográfica de encuentro RPG: flash de impacto + zoom de cámara + fundido suave!
+	var fx_tag := &"flash_white" if enemy_id == &"giant_armor_lv400" else &"flash_crimson"
+	GameState.fx_requested.emit(fx_tag)
+	GameState.fx_requested.emit(&"shake")
+	if is_instance_valid(_current_zone_node) and is_instance_valid(_current_zone_node.get("player")):
+		await _current_zone_node.get("player").call("play_encounter_zoom", 0.42)
+	else:
+		await get_tree().create_timer(0.28).timeout
+
+	await _fade_to(1.0, 0.36)
+	await get_tree().create_timer(0.14).timeout
 	_spawn_battle_scene(enemy_id)
-	await _fade_to(0.0, 0.28)
+	if is_instance_valid(_current_zone_node) and is_instance_valid(_current_zone_node.get("player")):
+		_current_zone_node.get("player").call("reset_camera_zoom")
+	await get_tree().process_frame
+	await _fade_to(0.0, 0.46)
 
 
 func _spawn_battle_scene(enemy_id: StringName) -> void:
@@ -241,7 +357,8 @@ func _spawn_battle_scene(enemy_id: StringName) -> void:
 func _on_battle_victory(enemy_id: StringName) -> void:
 	if _transitioning:
 		return
-	await _fade_to(1.0, 0.28)
+	await get_tree().create_timer(0.22).timeout
+	await _fade_to(1.0, 0.48)
 	if is_instance_valid(_battle_scene):
 		_battle_scene.queue_free()
 		_battle_scene = null
@@ -253,24 +370,29 @@ func _on_battle_victory(enemy_id: StringName) -> void:
 		else:
 			GameState.awaken_level_150(&"precious_chest")
 		_open_chapter_end_card()
+		await _fade_to(0.0, 0.45)
 	elif enemy_id == &"giant_armor_lv400" and is_instance_valid(_current_zone_node) and _current_zone_node.has_method("on_giant_armor_defeated"):
 		_current_zone_node.visible = true
 		_touch_hud.call("set_exploration_mode", true)
+		if is_instance_valid(_current_zone_node.get("player")):
+			_current_zone_node.get("player").call("reset_camera_zoom")
+			_current_zone_node.get("player").call("snap_camera")
+		await get_tree().process_frame
+		await _fade_to(0.0, 0.50)
+		await get_tree().create_timer(0.25).timeout
 		_current_zone_node.call("on_giant_armor_defeated")
 	else:
-		_load_zone(&"act4_epilogue")
-		_touch_hud.call("set_exploration_mode", true)
-
-	await _fade_to(0.0, 0.30)
+		await _transition_to_loaded_zone(&"act4_epilogue", true)
 
 
 func _on_chapter_end_requested() -> void:
 	if _transitioning:
 		return
-	await _fade_to(1.0, 0.28)
+	await _fade_to(1.0, 0.52)
+	await get_tree().create_timer(0.20).timeout
 	_touch_hud.call("set_exploration_mode", false)
 	_open_chapter_end_card()
-	await _fade_to(0.0, 0.32)
+	await _fade_to(0.0, 0.55)
 
 
 func _open_chapter_end_card() -> void:
@@ -425,6 +547,7 @@ func _clear_world_and_battle() -> void:
 func _fade_to(alpha: float, dur: float) -> void:
 	_transitioning = true
 	var tw := create_tween()
-	tw.tween_property(_fade_rect, "color:a", alpha, dur)
+	var ease_mode := Tween.EASE_IN_OUT if alpha > 0.5 else Tween.EASE_OUT
+	tw.tween_property(_fade_rect, "color:a", alpha, dur).set_trans(Tween.TRANS_CUBIC).set_ease(ease_mode)
 	await tw.finished
 	_transitioning = false

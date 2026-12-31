@@ -10,6 +10,7 @@ const MAP_ROWS := 23
 const CENTER_X := 704.0 # 11.0 * 64.0 (eje central simétrico del Santuario y Puertas Gigantes)
 
 var _door_eroded: bool = false
+var _passing_door: bool = false
 var _armor_triggered: bool = false
 var _armor_defeated: bool = false
 var _staff_picked: bool = false
@@ -18,7 +19,10 @@ var _ending_triggered: bool = false
 var _door_lbl: Label
 var _door_interact: Area2D
 var _eroded_hole_spr: Sprite2D
+var _doors_overhead_mask: Sprite2D
 var _eroded_light_spill: Polygon2D
+var _hole_enter_area: Area2D
+var _hole_exit_area: Area2D
 
 var _staff_sprite: Sprite2D
 var _staff_ring_outer: Line2D
@@ -44,12 +48,20 @@ func _ready() -> void:
 	_paint_sanctuary_stage()
 	_add_architecture_and_lighting()
 
-	# Masamune inicia en el vestíbulo de piedra mirando al NORTE hacia las Puertas Gigantes (Foto 1!)
-	spawn_player_at_tile(10, 19, &"up")
-	player.position = Vector2(CENTER_X, 19.2 * CELL_PX)
+	# Masamune entra desde el pasillo sur mirando al NORTE hacia las Puertas Gigantes (Foto 1!)
+	spawn_player_at_tile(10, 20, &"up")
+	player.position = Vector2(CENTER_X, 20.4 * CELL_PX)
 
 	_setup_props_and_interactions()
-	call_deferred("_start_post_mimic_sequence")
+
+
+func on_zone_entered() -> void:
+	GameState.input_locked = true
+	await get_tree().create_timer(0.28).timeout
+	if is_instance_valid(player):
+		await player.call("walk_cutscene_to", Vector2(CENTER_X, 19.0 * CELL_PX), 0.72)
+	await get_tree().create_timer(0.20).timeout
+	_start_post_mimic_sequence()
 
 
 func _paint_sanctuary_stage() -> void:
@@ -127,7 +139,7 @@ func _add_architecture_and_lighting() -> void:
 		gd.z_index = -3
 		add_child(gd)
 
-	# 3. Agujero circular limpio de Ola de Erosión (Foto 1 arriba derecha!)
+	# 3. Agujero circular limpio de Ola de Erosión + máscara superior de las puertas para paso con oclusión real!
 	_eroded_hole_spr = Sprite2D.new()
 	_eroded_hole_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if ResourceLoader.exists("res://assets/art/sprites/sanctuary_eroded_hole_px.png"):
@@ -137,6 +149,17 @@ func _add_architecture_and_lighting() -> void:
 	_eroded_hole_spr.z_index = -2
 	_eroded_hole_spr.visible = false
 	add_child(_eroded_hole_spr)
+
+	_doors_overhead_mask = Sprite2D.new()
+	_doors_overhead_mask.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if ResourceLoader.exists("res://assets/art/sprites/sanctuary_doors_arch_mask_px.png"):
+		_doors_overhead_mask.texture = load("res://assets/art/sprites/sanctuary_doors_arch_mask_px.png")
+	_doors_overhead_mask.centered = false
+	_doors_overhead_mask.position = Vector2(CELL_PX, 12.0 * CELL_PX)
+	_doors_overhead_mask.scale = Vector2(2.0, 2.0)
+	_doors_overhead_mask.z_index = 2
+	_doors_overhead_mask.visible = false
+	add_child(_doors_overhead_mask)
 
 	# Haz de luz blanca del Santuario derramándose hacia el vestíbulo oscuro al abrir el agujero circular!
 	_eroded_light_spill = Polygon2D.new()
@@ -225,6 +248,31 @@ func _setup_props_and_interactions() -> void:
 	var door_pos := Vector2(CENTER_X, 16.6 * CELL_PX)
 	_door_lbl = add_world_label(Vector2(CENTER_X, 12.25 * CELL_PX), "PUERTAS GIGANTES", GameState.COLORS["gold_emissary"])
 	_door_interact = add_interactable(door_pos, 96.0, "[E] USAR OLA DE EROSIÓN", _on_erode_cathedral_door)
+
+	# Portales físicos justo en el agujero circular (muro de la puerta se mantiene SÓLIDO para jamás caminar encima!)
+	_hole_enter_area = Area2D.new()
+	_hole_enter_area.position = Vector2(CENTER_X, 16.0 * CELL_PX + 20.0)
+	_hole_enter_area.collision_layer = 0
+	_hole_enter_area.collision_mask = 1
+	var hcs := CollisionShape2D.new()
+	var hrect := RectangleShape2D.new()
+	hrect.size = Vector2(76.0, 32.0)
+	hcs.shape = hrect
+	_hole_enter_area.add_child(hcs)
+	_hole_enter_area.body_entered.connect(_on_hole_enter_from_south)
+	add_child(_hole_enter_area)
+
+	_hole_exit_area = Area2D.new()
+	_hole_exit_area.position = Vector2(CENTER_X, 12.0 * CELL_PX - 20.0)
+	_hole_exit_area.collision_layer = 0
+	_hole_exit_area.collision_mask = 1
+	var ecs := CollisionShape2D.new()
+	var erect := RectangleShape2D.new()
+	erect.size = Vector2(88.0, 32.0)
+	ecs.shape = erect
+	_hole_exit_area.add_child(ecs)
+	_hole_exit_area.body_entered.connect(_on_hole_exit_to_south)
+	add_child(_hole_exit_area)
 
 	# 2. BASTÓN SAGRADO FLOTANTE [LA IRA DE LOS SANTOS] (en el centro del Santuario, visible junto al muro norte y escalera!)
 	var staff_pos := Vector2(CENTER_X, 7.6 * CELL_PX)
@@ -320,18 +368,71 @@ func _on_erode_cathedral_door() -> void:
 		return
 	_door_eroded = true
 	GameState.input_locked = true
+	if is_instance_valid(player):
+		await player.call("walk_cutscene_to", Vector2(CENTER_X, 17.3 * CELL_PX), 0.34)
+		player.call("set_facing", &"up")
 	request_dialog_scene.emit(&"act4_erode_door", func() -> void:
-		AudioManager.play_sfx(&"door_erode", 0.02, -3.0)
-		AudioManager.play_sfx(&"invert", 0.02, -5.0)
-		_reveal_eroded_breach(true)
+		if _eroded_hole_spr == null or not _eroded_hole_spr.visible:
+			_reveal_eroded_breach(true)
 		GameState.input_locked = false
 	)
 
 
+func _animate_door_erosion() -> void:
+	# Esfera oscura/carmesí de [Ola de Erosión] expandiéndose contra la puerta y disolviendo el agujero circular!
+	AudioManager.play_sfx(&"door_erode", 0.02, -3.0)
+	AudioManager.play_sfx(&"invert", 0.02, -5.0)
+	GameState.fx_requested.emit(&"rumble_heavy")
+
+	var breach_pos := Vector2(CENTER_X, 16.0 * CELL_PX - 62.0)
+	var sphere := Node2D.new()
+	sphere.position = breach_pos
+	sphere.scale = Vector2(0.08, 0.08)
+	sphere.z_index = 4
+	add_child(sphere)
+
+	var pts := PackedVector2Array()
+	for i in 32:
+		var a := (float(i) / 32.0) * TAU
+		pts.append(Vector2(cos(a) * 64.0, sin(a) * 64.0))
+
+	var fill := Polygon2D.new()
+	fill.polygon = pts
+	fill.color = Color(0.07, 0.03, 0.08, 0.92)
+	sphere.add_child(fill)
+
+	var rim := Line2D.new()
+	rim.points = pts
+	rim.closed = true
+	rim.width = 5.0
+	rim.default_color = GameState.COLORS["crimson_invert"]
+	sphere.add_child(rim)
+
+	var grow_tw := create_tween()
+	grow_tw.tween_property(sphere, "scale", Vector2(1.08, 1.08), 0.34).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	await grow_tw.finished
+
+	_reveal_eroded_breach(true)
+	if _eroded_hole_spr != null:
+		_eroded_hole_spr.modulate.a = 0.0
+		_eroded_hole_spr.scale = Vector2(1.35, 1.35)
+		var htw := create_tween().set_parallel(true)
+		htw.tween_property(_eroded_hole_spr, "modulate:a", 1.0, 0.28).set_ease(Tween.EASE_OUT)
+		htw.tween_property(_eroded_hole_spr, "scale", Vector2(2.0, 2.0), 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if _eroded_light_spill != null:
+		_eroded_light_spill.modulate.a = 0.0
+		var ltw := create_tween()
+		ltw.tween_property(_eroded_light_spill, "modulate:a", 1.0, 0.48).set_ease(Tween.EASE_OUT)
+
+	var fade_tw := create_tween().set_parallel(true)
+	fade_tw.tween_property(sphere, "scale", Vector2(1.42, 1.42), 0.32).set_ease(Tween.EASE_OUT)
+	fade_tw.tween_property(sphere, "modulate:a", 0.0, 0.32)
+	fade_tw.finished.connect(sphere.queue_free)
+
+
 func _reveal_eroded_breach(with_vfx: bool = false) -> void:
-	for y in range(12, 16):
-		walls_layer.erase_cell(Vector2i(10, y))
-		walls_layer.erase_cell(Vector2i(11, y))
+	# Mantener la colisión del muro de las Puertas Gigantes SÓLIDA para que Masamune JAMÁS camine por encima;
+	# el paso se realiza únicamente entrando físicamente por el agujero circular (_on_hole_enter_from_south)!
 	set_floor(10, 16, Vector2i(5, 2))
 	set_floor(11, 16, Vector2i(5, 2))
 	if _eroded_hole_spr != null:
@@ -366,6 +467,57 @@ func _reveal_eroded_breach(with_vfx: bool = false) -> void:
 		burst.emitting = true
 
 
+func _on_hole_enter_from_south(body: Node2D) -> void:
+	if body != player or not _door_eroded or _passing_door or GameState.input_locked:
+		return
+	_passing_door = true
+	GameState.input_locked = true
+	if _doors_overhead_mask != null:
+		_doors_overhead_mask.visible = true
+
+	# Masamune se alinea y entra físicamente POR EL AGUJERO CIRCULAR (ocultándose detrás del marco tallado superior!)
+	AudioManager.play_sfx(&"step", 0.06, -10.0)
+	await player.call("walk_cutscene_to", Vector2(CENTER_X, 16.0 * CELL_PX - 46.0), 0.30)
+	var fade_in := create_tween()
+	fade_in.tween_property(player, "modulate:a", 0.0, 0.14)
+	await fade_in.finished
+
+	# Emerge suavemente en el umbral de mármol blanco del Santuario (lado norte de la puerta)
+	if _doors_overhead_mask != null:
+		_doors_overhead_mask.visible = false
+	player.position = Vector2(CENTER_X, 11.75 * CELL_PX)
+	var fade_out := create_tween()
+	fade_out.tween_property(player, "modulate:a", 1.0, 0.18)
+	AudioManager.play_sfx(&"step", 0.06, -10.0)
+	await player.call("walk_cutscene_to", Vector2(CENTER_X, 10.8 * CELL_PX), 0.32)
+	player.modulate.a = 1.0
+	GameState.input_locked = false
+	_passing_door = false
+
+
+func _on_hole_exit_to_south(body: Node2D) -> void:
+	if body != player or not _door_eroded or _passing_door or GameState.input_locked:
+		return
+	_passing_door = true
+	GameState.input_locked = true
+	var fade_in := create_tween()
+	fade_in.tween_property(player, "modulate:a", 0.0, 0.14)
+	await fade_in.finished
+
+	if _doors_overhead_mask != null:
+		_doors_overhead_mask.visible = true
+	player.position = Vector2(CENTER_X, 16.0 * CELL_PX - 42.0)
+	var fade_out := create_tween()
+	fade_out.tween_property(player, "modulate:a", 1.0, 0.16)
+	AudioManager.play_sfx(&"step", 0.06, -10.0)
+	await player.call("walk_cutscene_to", Vector2(CENTER_X, 16.9 * CELL_PX), 0.32)
+	if _doors_overhead_mask != null:
+		_doors_overhead_mask.visible = false
+	player.modulate.a = 1.0
+	GameState.input_locked = false
+	_passing_door = false
+
+
 func _on_interact_staff() -> void:
 	if not _armor_defeated:
 		_trigger_giant_armor_ambush()
@@ -398,6 +550,9 @@ func _trigger_giant_armor_ambush() -> void:
 
 func on_dialog_line(idx: int, entry: Dictionary) -> void:
 	var txt: String = entry.get("text", "")
+	# En la línea 1 de act4_erode_door ("Un agujero circular limpio..."), animar la esfera disolviendo la puerta!
+	if _door_eroded and not _armor_triggered and idx == 1 and (_eroded_hole_spr == null or not _eroded_hole_spr.visible):
+		_animate_door_erosion()
 	if _armor_triggered and not _armor_defeated and idx == 1:
 		_drop_giant_armor_from_ceiling()
 	if _armor_defeated and not _staff_picked:
@@ -471,8 +626,16 @@ func _on_interact_ladder() -> void:
 		return
 	_ending_triggered = true
 	GameState.input_locked = true
-	player.call("set_facing", &"up")
+	if is_instance_valid(player):
+		await player.call("walk_cutscene_to", Vector2(928.0, 5.3 * CELL_PX), 0.36)
+		player.call("set_facing", &"up")
 	request_dialog_scene.emit(&"act4_ladder_ending", func() -> void:
-		await get_tree().create_timer(0.65).timeout
+		GameState.input_locked = true
+		if is_instance_valid(_ladder_lbl):
+			_ladder_lbl.visible = false
+		if is_instance_valid(player):
+			await player.call("climb_ladder_to", 2.0 * CELL_PX, 1.20)
+		else:
+			await get_tree().create_timer(0.65).timeout
 		request_chapter_end.emit()
 	)
