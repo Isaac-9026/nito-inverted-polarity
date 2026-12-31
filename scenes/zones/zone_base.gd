@@ -33,9 +33,11 @@ func setup_tilemap_stage(
 	cols: int,
 	rows: int,
 	solid_atlas_coords: Array[Vector2i],
-	bg_clear_col: Color
+	bg_clear_col: Color,
+	tile_px: int = TILE_PX
 ) -> void:
 	_map_pixel_size = Vector2(float(cols) * CELL_PX, float(rows) * CELL_PX)
+	var layer_scale := CELL_PX / float(tile_px)
 
 	var void_bg := Polygon2D.new()
 	void_bg.polygon = PackedVector2Array([
@@ -46,25 +48,25 @@ func setup_tilemap_stage(
 	void_bg.z_index = -30
 	add_child(void_bg)
 
-	var ts := _build_tileset(tileset_tex_path, solid_atlas_coords)
+	var ts := _build_tileset(tileset_tex_path, solid_atlas_coords, tile_px)
 
 	floor_layer = TileMapLayer.new()
 	floor_layer.tile_set = ts
-	floor_layer.scale = Vector2(WORLD_SCALE, WORLD_SCALE)
+	floor_layer.scale = Vector2(layer_scale, layer_scale)
 	floor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	floor_layer.z_index = -10
 	add_child(floor_layer)
 
 	walls_layer = TileMapLayer.new()
 	walls_layer.tile_set = ts
-	walls_layer.scale = Vector2(WORLD_SCALE, WORLD_SCALE)
+	walls_layer.scale = Vector2(layer_scale, layer_scale)
 	walls_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	walls_layer.z_index = -5
 	add_child(walls_layer)
 
 	decor_layer = TileMapLayer.new()
 	decor_layer.tile_set = ts
-	decor_layer.scale = Vector2(WORLD_SCALE, WORLD_SCALE)
+	decor_layer.scale = Vector2(layer_scale, layer_scale)
 	decor_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	decor_layer.z_index = -2
 	add_child(decor_layer)
@@ -204,9 +206,9 @@ func _process(delta: float) -> void:
 			l.energy = base * (0.90 + 0.10 * sin(_env_time * 9.5 + ph) + 0.05 * cos(_env_time * 17.0 + ph))
 
 
-func _build_tileset(tex_path: String, solid_coords: Array[Vector2i]) -> TileSet:
+func _build_tileset(tex_path: String, solid_coords: Array[Vector2i], tile_px: int = TILE_PX) -> TileSet:
 	var ts := TileSet.new()
-	ts.tile_size = Vector2i(TILE_PX, TILE_PX)
+	ts.tile_size = Vector2i(tile_px, tile_px)
 	ts.add_physics_layer(0)
 	ts.set_physics_layer_collision_layer(0, 1)
 	ts.set_physics_layer_collision_mask(0, 1)
@@ -216,10 +218,10 @@ func _build_tileset(tex_path: String, solid_coords: Array[Vector2i]) -> TileSet:
 
 	var atlas := TileSetAtlasSource.new()
 	atlas.texture = load(tex_path)
-	atlas.texture_region_size = Vector2i(TILE_PX, TILE_PX)
+	atlas.texture_region_size = Vector2i(tile_px, tile_px)
 	ts.add_source(atlas, 0)
 
-	var half := float(TILE_PX) * 0.5
+	var half := float(tile_px) * 0.5
 	var full_box := PackedVector2Array([
 		Vector2(-half, -half), Vector2(half, -half),
 		Vector2(half, half), Vector2(-half, half)
