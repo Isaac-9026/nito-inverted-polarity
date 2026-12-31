@@ -193,6 +193,27 @@ func _on_state_updated(_arg: Variant = null) -> void:
 	_lang_btn.text = "EN" if en else "ES"
 	_interact_btn.text = "ACT" if en else "ACTUAR"
 	_zone_label.text = GameState.get_zone_title()
+
+	if not GameState.status_appraised:
+		_status_label.text = "HIDAKA MASAMUNE"
+		_hp_bar.visible = false
+		if GameState.current_zone == &"act0_rooftop":
+			# Prologo en Japon: aun es un estudiante comun (sin nivel, sin HP ni clase RPG)
+			_zone_label.add_theme_color_override("font_color", GameState.COLORS["ink_light"])
+			_skill_label.text = "STUDENT" if en else "ESTUDIANTE"
+			_skill_label.add_theme_color_override("font_color", GameState.COLORS["ink_muted"])
+			_plaque_panel.add_theme_stylebox_override("panel", UITheme.make_rpg_frame(&"iron", false, 14, 6))
+		else:
+			# Recien invocado al Salon del Trono, antes de pronunciar «Estado»
+			_zone_label.add_theme_color_override("font_color", GameState.COLORS["gold_emissary"])
+			_skill_label.text = "CLASS: ???" if en else "CLASE: ???"
+			_skill_label.add_theme_color_override("font_color", GameState.COLORS["gold_emissary"])
+			_plaque_panel.add_theme_stylebox_override("panel", UITheme.make_rpg_frame(&"gold", false, 14, 6))
+		_refresh_visibility()
+		return
+
+	_zone_label.add_theme_color_override("font_color", GameState.COLORS["gold_emissary"])
+	_hp_bar.visible = true
 	_status_label.text = "%s · %s %d · %d/%d" % [
 		GameState.protagonist_name,
 		"LV." if en else "NV.",

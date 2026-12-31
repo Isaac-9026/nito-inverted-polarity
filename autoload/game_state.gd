@@ -34,6 +34,7 @@ var current_zone: StringName = &"act0_rooftop"
 var language: StringName = &"es"
 var protagonist_name: String = "MASAMUNE"
 var player_level: int = 1
+var status_appraised: bool = false
 var reversal_unlocked: bool = false
 var defense_boost_unlocked: bool = false
 var life_imitation_unlocked: bool = false
@@ -88,6 +89,7 @@ func reset_run() -> void:
 	current_zone = &"act0_rooftop"
 	protagonist_name = "MASAMUNE"
 	player_level = 1
+	status_appraised = false
 	reversal_unlocked = false
 	defense_boost_unlocked = false
 	life_imitation_unlocked = false
@@ -115,10 +117,21 @@ func reset_run() -> void:
 
 func set_zone(zone_id: StringName) -> void:
 	current_zone = zone_id
+	if zone_id in [&"act2_labyrinth", &"act3_mimic_hall", &"act4_epilogue"]:
+		status_appraised = true
 	if zone_id == &"act2_labyrinth" and not reversal_unlocked:
 		player_hp = 60
 		player_max_hp = 60
 	zone_changed.emit(zone_id)
+	player_state_changed.emit()
+
+
+func appraise_healer_class() -> void:
+	# Canon Cap. 1: al pronunciar «Estado» en el Salon del Trono se revela Ocupacion: Curador (Vita: 60)
+	status_appraised = true
+	if not reversal_unlocked:
+		player_max_hp = 60
+		player_hp = 60
 	player_state_changed.emit()
 
 
@@ -149,6 +162,7 @@ func set_mimic_bite_wound() -> void:
 
 
 func awaken_reversal() -> void:
+	status_appraised = true
 	reversal_unlocked = true
 	player_max_hp = 100
 	player_hp = 100
@@ -159,6 +173,7 @@ func awaken_reversal() -> void:
 
 func awaken_level_150(blessing_id: StringName = &"precious_chest") -> void:
 	# Canon Cap. 2: Tras derrotar al Imitador Nv. 500 -> Nv. 150 + Mejorar Defensa
+	status_appraised = true
 	player_level = 150
 	reversal_unlocked = true
 	defense_boost_unlocked = true
@@ -170,6 +185,7 @@ func awaken_level_150(blessing_id: StringName = &"precious_chest") -> void:
 
 func awaken_level_212() -> void:
 	# Canon Fin Cap. 2: Tras derrotar a La Armadura Gigante Nv. 400 -> Nv. 212 + Imitacion de la Vida
+	status_appraised = true
 	player_level = 212
 	life_imitation_unlocked = true
 	player_max_hp = 240
@@ -251,6 +267,7 @@ func tick_turn() -> void:
 
 func start_battle(enemy_id: StringName = &"imitador_lv500") -> void:
 	current_enemy_id = enemy_id
+	status_appraised = true
 	reversal_unlocked = true
 	battle_active = true
 	if enemy_id == &"giant_armor_lv400":

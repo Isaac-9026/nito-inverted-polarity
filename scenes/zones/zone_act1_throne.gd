@@ -202,8 +202,8 @@ func _spawn_cast() -> void:
 	player.position = Vector2(640, 450) # Exactamente al centro del circulo de invocacion!
 	player.call("set_facing", &"up")
 
-	_saeki_npc = _spawn_npc_pos(Vector2(792, 456), "res://assets/spritesheets/npc_saeki_sheet.png", &"up", "SAEKI (SABIO)", GameState.COLORS["gold_emissary"])
-	_ichijo_npc = _spawn_npc_pos(Vector2(488, 456), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up", "ICHIJO (HÉROE)", GameState.COLORS["cyan_heal"])
+	_saeki_npc = _spawn_npc_pos(Vector2(792, 456), "res://assets/spritesheets/npc_saeki_sheet.png", &"up", "SAEKI", GameState.COLORS["ink_light"])
+	_ichijo_npc = _spawn_npc_pos(Vector2(488, 456), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up", "ICHIJO", GameState.COLORS["ink_light"])
 	_classmate_l = _spawn_npc_pos(Vector2(376, 476), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up")
 	_classmate_r = _spawn_npc_pos(Vector2(904, 476), "res://assets/spritesheets/npc_saeki_sheet.png", &"up")
 
@@ -274,13 +274,17 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 	# Linea 8: Sistema de Seguridad -> circulo carmesi + zoom de camara + oscuridad opresiva!
 	# Linea 9-10: Los demas retroceden en silencio mientras Masamune jura venganza!
 	if idx == 3:
+		GameState.appraise_healer_class()
 		request_status_card.emit(&"throne")
 	elif idx == 5:
 		request_status_card.emit(&"hide")
+		var en := GameState.language == &"en"
 		if is_instance_valid(_saeki_npc):
+			_saeki_npc.call("set_label", "SAEKI (SAGE)" if en else "SAEKI (SABIO)", GameState.COLORS["gold_emissary"])
 			_saeki_npc.call("walk_to", Vector2(716, 452), 0.55)
 			_saeki_npc.call("face_dir", &"left")
 		if is_instance_valid(_ichijo_npc):
+			_ichijo_npc.call("set_label", "ICHIJO (HERO)" if en else "ICHIJO (HÉROE)", GameState.COLORS["cyan_heal"])
 			_ichijo_npc.call("face_dir", &"left")
 	elif idx == 7:
 		AudioManager.play_sfx(&"royal_gong", 0.0, -6.0)
@@ -316,6 +320,8 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 
 
 func _play_banishment_drop() -> void:
+	if not GameState.status_appraised:
+		GameState.appraise_healer_class()
 	request_status_card.emit(&"hide")
 	GameState.input_locked = true
 	_banish_circle.visible = true
