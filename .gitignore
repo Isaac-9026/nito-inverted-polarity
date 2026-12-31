@@ -13,3 +13,7 @@ builds/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Local AI agent rules & skills
+.agents/
+AGENTS.md
