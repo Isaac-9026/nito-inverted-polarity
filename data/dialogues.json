@@ -78,8 +78,8 @@
       "en": "ACT I // THRONE ROOM (GREYBURK)"
     },
     "zone_act2_labyrinth": {
-      "es": "ACTO II // LABERINTO (SALA DE LOS 3 COFRES)",
-      "en": "ACT II // LABYRINTH (ROOM OF 3 CHESTS)"
+      "es": "ACTO II // LABERINTO DEL ABISMO",
+      "en": "ACT II // LABYRINTH OF THE ABYSS"
     },
     "zone_act3_mimic_hall": {
       "es": "ACTO III // COMBATE EN EL ABISMO",
@@ -294,8 +294,8 @@
         "mood": "hollow",
         "side": "left",
         "text": {
-          "es": "...Oscuridad. Solo piedra húmeda, frío y un silencio que aprieta el pecho. No sé cuántas horas —o días— llevo caminando aquí abajo.",
-          "en": "...Darkness. Just damp stone, cold air, and a silence that crushes your chest. I don't know how many hours—or days—I've been walking down here."
+          "es": "...Oscuridad. Solo tierra húmeda, roca y silencio. ¿Dónde demonios estoy? ¿Cuánto tiempo llevo caminando por estas cuevas?",
+          "en": "...Darkness. Just damp earth, rock, and silence. Where the hell am I? How long have I been walking through these caves?"
         },
         "sfx": "none",
         "fx": "tension_dark"
@@ -316,11 +316,24 @@
         "mood": "cold",
         "side": "left",
         "text": {
-          "es": "Lo único que encontré fue esta antorcha... Y ahora, frente a mí, [color=#EAC262]tres cofres de madera[/color] alineados en la penumbra.",
-          "en": "The only thing I found was this torch... And now, right in front of me, [color=#EAC262]three wooden chests[/color] lined up in the dark."
+          "es": "Lo único que he encontrado aquí abajo fue esta [color=#EAC262]antorcha[/color]... Tengo que seguir avanzando por el laberinto y buscar una salida.",
+          "en": "The only thing I've found down here is this [color=#EAC262]torch[/color]... I have to keep pushing deeper into the labyrinth and find a way out."
+        },
+        "sfx": "ui_move",
+        "fx": "tension_clear"
+      }
+    ],
+    "act2_vault_discover": [
+      {
+        "speaker": "MASAMUNE",
+        "mood": "cold",
+        "side": "left",
+        "text": {
+          "es": "Cuando me di cuenta, ya había llegado a esta habitación... [color=#EAC262]Tres cofres de madera[/color] alineados contra el muro de piedra.",
+          "en": "Before I realized it, I had reached this chamber... [color=#EAC262]Three wooden chests[/color] lined up against the stone wall."
         },
         "sfx": "none",
-        "fx": "tension_clear"
+        "fx": "none"
       },
       {
         "speaker": "MASAMUNE",
