@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dett6wrybwqfj"
-path="res://.godot/imported/royal_guard_px.png-fd1d59069c74353cadd19f61f0a4a4ba.ctex"
+uid="uid://xfwsefr6hrac"
+path="res://.godot/imported/throne_side_banner_px.png-403f25c7a4398335ad870b9a4b4eb311.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/art/sprites/royal_guard_px.png"
-dest_files=["res://.godot/imported/royal_guard_px.png-fd1d59069c74353cadd19f61f0a4a4ba.ctex"]
+source_file="res://assets/art/sprites/throne_side_banner_px.png"
+dest_files=["res://.godot/imported/throne_side_banner_px.png-403f25c7a4398335ad870b9a4b4eb311.ctex"]
 
 [params]
 
