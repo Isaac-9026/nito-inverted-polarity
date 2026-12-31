@@ -238,11 +238,13 @@ func _spawn_cast() -> void:
 	# - Rey Johannes solo e imponente en el Trono central (etiqueta elevada sobre el respaldo para no pisar la corona!)
 	# - Princesa Aries de pie al borde izquierdo del estrado mirando hacia los invocados
 	# - Sabio Real adelantado al lado derecho frente al estrado ("¡Lo logramos, Su Majestad!")
-	_johannes_npc = _spawn_npc_pos(Vector2(640, 304), "res://assets/spritesheets/npc_johannes_sheet.png", &"down", "REY JOHANNES", GameState.COLORS["gold_emissary"])
+	_johannes_npc = _spawn_npc_pos(Vector2(640, 326), "res://assets/spritesheets/npc_johannes_sheet.png", &"down", "REY JOHANNES", GameState.COLORS["gold_emissary"])
 	if _johannes_npc.get("name_label") != null:
-		(_johannes_npc.get("name_label") as Label).position.y = -132
+		(_johannes_npc.get("name_label") as Label).position.y = -154
 	_aries_npc = _spawn_npc_pos(Vector2(504, 344), "res://assets/spritesheets/npc_aries_sheet.png", &"down", "PRINCESA ARIES", GameState.COLORS["crimson_invert"])
 	_elder_npc = _spawn_npc_pos(Vector2(742, 354), "res://assets/spritesheets/npc_elder_sheet.png", &"down", "SABIO REAL", GameState.COLORS["ink_muted"])
+	if _elder_npc.get("name_label") != null:
+		(_elder_npc.get("name_label") as Label).position.y = -92
 
 	# CLASE INVOCADA EN SEMICIRCULO MIRANDO AL NORTE (Masamune al centro del circulo runico!)
 	spawn_player_at_tile(9, 7, &"up")
