@@ -3,6 +3,8 @@ extends "res://scenes/zones/zone_base.gd"
 
 var _saeki_npc: Node2D
 var _ichijo_npc: Node2D
+var _student_a_npc: Node2D
+var _student_b_npc: Node2D
 var _johannes_npc: Node2D
 var _aries_npc: Node2D
 var _elder_npc: Node2D
@@ -12,6 +14,7 @@ var _banish_circle: Node2D
 var _banish_light: PointLight2D
 var _banish_particles: CPUParticles2D
 var _time: float = 0.0
+var _dialog_line_idx: int = -1
 
 
 func _ready() -> void:
@@ -255,6 +258,10 @@ func _spawn_cast() -> void:
 	_ichijo_npc = _spawn_npc_pos(Vector2(424, 492), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up", "ICHIJO", GameState.COLORS["ink_light"])
 	_saeki_npc = _spawn_npc_pos(Vector2(856, 492), "res://assets/spritesheets/npc_saeki_sheet.png", &"up", "SAEKI", GameState.COLORS["ink_light"])
 
+	# Compañeros de clase invocados formando semicírculo exterior (sin etiqueta flotante para mantener foco en el elenco principal)
+	_student_a_npc = _spawn_npc_pos(Vector2(306, 474), "res://assets/spritesheets/npc_student_a_sheet.png", &"up")
+	_student_b_npc = _spawn_npc_pos(Vector2(974, 474), "res://assets/spritesheets/npc_student_b_sheet.png", &"up")
+
 	# Circulo magico carmesi del "Sistema de Seguridad" bajo Masamune
 	_banish_circle = Node2D.new()
 	_banish_circle.position = Vector2(640, 488)
@@ -313,6 +320,7 @@ func _start_throne_cutscene() -> void:
 
 
 func on_dialog_line(idx: int, _entry: Dictionary) -> void:
+	_dialog_line_idx = idx
 	if idx == 3:
 		GameState.appraise_healer_class()
 		request_status_card.emit(&"throne")
@@ -325,6 +333,10 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 		if is_instance_valid(_ichijo_npc):
 			_ichijo_npc.call("set_label", "ICHIJO (HERO)" if en else "ICHIJO (HÉROE)", GameState.COLORS["cyan_heal"])
 			_ichijo_npc.call("face_dir", &"right")
+		if is_instance_valid(_student_a_npc):
+			_student_a_npc.call("face_dir", &"right")
+		if is_instance_valid(_student_b_npc):
+			_student_b_npc.call("face_dir", &"left")
 	elif idx == 7:
 		AudioManager.play_sfx(&"royal_gong", 0.0, -6.0)
 		if is_instance_valid(_aries_npc):
@@ -338,6 +350,9 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 		_banish_light.enabled = true
 		_banish_light.energy = 2.0
 		_banish_particles.emitting = true
+		# Al activarse el circulo bajo Masamune, Saeki da un solo paso corto atras para no tocarlo, pero sigue observando!
+		if is_instance_valid(_saeki_npc):
+			_saeki_npc.call("walk_to", Vector2(788, 492), 0.38, &"left")
 		if is_instance_valid(_betrayal_dim):
 			var dtw2 := create_tween()
 			dtw2.tween_property(_betrayal_dim, "color", Color(0.42, 0.30, 0.38, 1.0), 0.50)
@@ -346,11 +361,32 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 			ztw.tween_property(_scene_cam, "zoom", Vector2(1.12, 1.12), 0.70).set_ease(Tween.EASE_OUT)
 			ztw.tween_property(_scene_cam, "position", Vector2(640, 412), 0.70).set_ease(Tween.EASE_OUT)
 	elif idx == 9:
-		# Todos retroceden y apartan la mirada ("Todos miran hacia otro lado... otra vez.")
-		if is_instance_valid(_saeki_npc):
-			_saeki_npc.call("walk_to", Vector2(876, 496), 0.52, &"right")
+		# Canon Cap. 1 ("Nadie se mueve"):
+		# Nadie da la espalda ni interviene: Ichijo se queda inmóvil observando fijamente a Masamune,
+		# igual que Saeki y el resto de compañeros invocados, mientras Masamune busca ayuda a ambos lados.
 		if is_instance_valid(_ichijo_npc):
-			_ichijo_npc.call("walk_to", Vector2(364, 496), 0.52, &"left")
+			_ichijo_npc.call("face_dir", &"right")
+		if is_instance_valid(_saeki_npc):
+			_saeki_npc.call("face_dir", &"left")
+		if is_instance_valid(_student_a_npc):
+			_student_a_npc.call("face_dir", &"right")
+		if is_instance_valid(_student_b_npc):
+			_student_b_npc.call("face_dir", &"left")
+		# Masamune busca ayuda mirando desesperado a ambos lados antes de quedarse solo
+		_play_masamune_plea_glances()
+	elif idx == 10:
+		# Masamune vuelve la mirada al frente ("¡¡¡LOS MATARÉ!!!") clavando los ojos en Aries y el Rey!
+		if is_instance_valid(player):
+			player.call("set_facing", &"up")
+
+
+func _play_masamune_plea_glances() -> void:
+	if not is_instance_valid(player):
+		return
+	player.call("set_facing", &"right")
+	await get_tree().create_timer(0.45).timeout
+	if is_instance_valid(player) and _dialog_line_idx == 9:
+		player.call("set_facing", &"left")
 
 
 func _play_banishment_drop() -> void:
