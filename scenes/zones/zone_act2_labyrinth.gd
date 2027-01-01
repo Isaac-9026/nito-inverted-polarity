@@ -240,13 +240,18 @@ func _place_ground_decal(tex_path: String, world_pos: Vector2, flip_h: bool = fa
 func _place_rock_prop(tex_path: String, world_pos: Vector2, col_size: Vector2, y_off: float, flip_h: bool = false) -> void:
 	if not ResourceLoader.exists(tex_path):
 		return
+	# Anclar el nodo contenedor en la base real del prop para que el Y-Sort de actors_layer sea 100% exacto!
+	var holder := Node2D.new()
+	holder.position = world_pos + Vector2(0.0, 12.0)
+	actors_layer.add_child(holder)
+
 	var sp := Sprite2D.new()
 	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sp.texture = load(tex_path)
-	sp.position = world_pos + Vector2(0, y_off)
+	sp.position = Vector2(0.0, y_off - 12.0)
 	sp.scale = Vector2(2.0, 2.0)
 	sp.flip_h = flip_h
-	actors_layer.add_child(sp)
+	holder.add_child(sp)
 
 	if col_size.x > 0.0:
 		var body := StaticBody2D.new()
@@ -318,22 +323,20 @@ func _add_architecture_and_props() -> void:
 	# Derrumbe natural en la esquina del corredor sur de piedra
 	_place_rock_prop("res://assets/art/sprites/abyss_rubble_mound_px.png", tile_to_world(35, 24), Vector2(88, 34), -18.0, true)
 
-	# 5. Pilares cuadrados de ladrillo de piedra (exacto Foto 7!) — espaciados sin solaparse + jamba en el portal cueva->piedra!
+	# 5. Pilares cuadrados de ladrillo de piedra (exacto Foto 7!) con Y-Sort real en actors_layer y colision solida en TODOS!
 	if ResourceLoader.exists("res://assets/art/sprites/abyss_pillar_px.png"):
 		var pil_tex: Texture2D = load("res://assets/art/sprites/abyss_pillar_px.png")
 		var pillar_tiles: Array[Vector2i] = [
-			Vector2i(18, 13),                   # Jamba de piedra incrustada en la roca (enmarca la entrada al laberinto!)
+			Vector2i(18, 13),                   # Jamba de piedra incrustada contra el muro norte en el portal cueva->piedra
 			Vector2i(24, 17), Vector2i(31, 17), # Par principal de pilares en la Gran Sala (cero solapamiento!)
 			Vector2i(28, 25),                   # Pilar central en la galería sur
 			Vector2i(22, 9),  Vector2i(36, 9),  # Pilares flanqueando la Sala de los 3 Cofres
 		]
 		for pt in pillar_tiles:
 			var ppos := tile_to_world(pt.x, pt.y)
-			# Si es la jamba del portal cueva->piedra, la alineamos contra el muro norte (no bloquea el pasillo!)
-			var col_offset := Vector2(0, 0)
+			# Si es la jamba del portal cueva->piedra, la pegamos al muro norte para bloquear atras sin cerrar el pasillo!
 			if pt == Vector2i(18, 13):
-				ppos += Vector2(-28.0, -28.0)
-				col_offset = Vector2(0, -16.0)
+				ppos += Vector2(-24.0, -24.0)
 			var py_base := ppos.y + 24.0
 			var psh := Polygon2D.new()
 			psh.polygon = PackedVector2Array([
@@ -344,24 +347,28 @@ func _add_architecture_and_props() -> void:
 			psh.z_index = -3
 			add_child(psh)
 
+			# Anclar el pilar en su base exacta dentro de actors_layer (y_sort_enabled=true -> Masamune delante si pasa al sur!)
+			var pil_holder := Node2D.new()
+			pil_holder.position = Vector2(ppos.x, py_base)
+			actors_layer.add_child(pil_holder)
+
 			var pil := Sprite2D.new()
 			pil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			pil.texture = pil_tex
 			pil.centered = false
-			pil.position = Vector2(ppos.x - 36.0, py_base - 188.0)
+			pil.position = Vector2(-36.0, -196.0)
 			pil.scale = Vector2(2.0, 2.0)
-			pil.z_index = 1
-			add_child(pil)
+			pil_holder.add_child(pil)
 
-			if pt != Vector2i(18, 13):
-				var body := StaticBody2D.new()
-				body.position = Vector2(ppos.x, py_base - 14.0) + col_offset
-				var cs := CollisionShape2D.new()
-				var rect := RectangleShape2D.new()
-				rect.size = Vector2(54.0, 32.0)
-				cs.shape = rect
-				body.add_child(cs)
-				add_child(body)
+			# Colisión sólida en TODOS los pilares (incluyendo 18,13!) cubriendo toda la basa de piedra
+			var body := StaticBody2D.new()
+			body.position = Vector2(ppos.x, py_base - 16.0)
+			var cs := CollisionShape2D.new()
+			var rect := RectangleShape2D.new()
+			rect.size = Vector2(66.0, 32.0)
+			cs.shape = rect
+			body.add_child(cs)
+			add_child(body)
 
 	# 6. Luces ambientales muy sutiles en pasaje de piedra y corredor este de la bóveda
 	add_point_light(tile_to_world(28, 16), Color(0.76, 0.68, 0.56, 1.0), 0.44, 2.3, true)
