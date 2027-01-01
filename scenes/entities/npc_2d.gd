@@ -25,9 +25,10 @@ func setup(sheet_path: String, initial_dir: StringName = &"down", label_text: St
 
 	if label_text != "":
 		var is_hires := is_hires_sheet(sheet_path)
+		var cell_h := get_sheet_cell_height(sheet_path)
 		name_label = Label.new()
 		name_label.text = label_text
-		name_label.position = Vector2(-110, -124 if is_hires else -96)
+		name_label.position = Vector2(-110, -(cell_h + 12.0) if is_hires else -96.0)
 		name_label.custom_minimum_size = Vector2(220, 22)
 		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		UITheme.apply_serif(name_label, 11)
@@ -53,7 +54,7 @@ func face_dir(dir: StringName) -> void:
 		anim_sprite.play("idle_" + String(dir))
 
 
-func walk_to(target_pos: Vector2, duration: float = 0.7) -> void:
+func walk_to(target_pos: Vector2, duration: float = 0.7, final_dir: StringName = &"") -> void:
 	var delta := target_pos - position
 	if absf(delta.x) > absf(delta.y):
 		facing = &"right" if delta.x > 0.0 else &"left"
@@ -62,24 +63,31 @@ func walk_to(target_pos: Vector2, duration: float = 0.7) -> void:
 	if anim_sprite != null:
 		anim_sprite.play("walk_" + String(facing))
 	var tw := create_tween()
-	tw.tween_property(self, "position", target_pos, duration)
+	tw.tween_property(self, "position", target_pos, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
-	face_dir(facing)
+	face_dir(final_dir if final_dir != &"" else facing)
+
+
+static func get_sheet_cell_height(sheet_path: String) -> int:
+	if not ResourceLoader.exists(sheet_path):
+		return 32
+	var tex: Texture2D = load(sheet_path)
+	if tex == null:
+		return 32
+	return int(tex.get_height() / 4)
 
 
 static func is_hires_sheet(sheet_path: String) -> bool:
-	if not ResourceLoader.exists(sheet_path):
-		return false
-	var tex: Texture2D = load(sheet_path)
-	return tex != null and (tex.get_height() / 4) >= 80
+	return get_sheet_cell_height(sheet_path) >= 80
 
 
 static func configure_sprite_for_sheet(anim: AnimatedSprite2D, sheet_path: String) -> void:
 	anim.sprite_frames = build_frames_from_sheet(sheet_path)
 	if is_hires_sheet(sheet_path):
-		# Nueva hoja Dark Manga 4x4 (celdas 64x112 px nativas, escala 1:1 nitida)
+		# Hojas Dark Manga 4x4 (64x112 o 64x120 nativas, escala 1:1 con pies alineados al suelo!)
+		var cell_h := float(get_sheet_cell_height(sheet_path))
 		anim.scale = Vector2(1.0, 1.0)
-		anim.position = Vector2(0, -52)
+		anim.position = Vector2(0, -(cell_h * 0.5) + 4.0)
 	else:
 		# Hojas clasicas 4x4 de 16x32 escaladas 3x -> 48x96
 		anim.scale = Vector2(3.0, 3.0)

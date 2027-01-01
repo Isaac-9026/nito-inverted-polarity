@@ -3,8 +3,6 @@ extends "res://scenes/zones/zone_base.gd"
 
 var _saeki_npc: Node2D
 var _ichijo_npc: Node2D
-var _classmate_l: Node2D
-var _classmate_r: Node2D
 var _johannes_npc: Node2D
 var _aries_npc: Node2D
 var _elder_npc: Node2D
@@ -237,31 +235,29 @@ func _add_architecture_and_light() -> void:
 
 
 func _spawn_cast() -> void:
-	# PUESTA EN ESCENA CANONICA DE LA FOTO 1:
-	# - Rey Johannes solo e imponente en el Trono central (etiqueta elevada sobre el respaldo para no pisar la corona!)
-	# - Princesa Aries de pie al borde izquierdo del estrado mirando hacia los invocados
-	# - Sabio Real adelantado al lado derecho frente al estrado ("¡Lo logramos, Su Majestad!")
+	# PUESTA EN ESCENA CANONICA DE LA FOTO 1 (sin clones duplicados y sin solapamientos de etiquetas!):
+	# - Rey Johannes solo e imponente en el Trono central
+	# - Princesa Aries sobre el estrado blanco a la izquierda del trono
+	# - Sabio Real adelantado al borde derecho del estrado
 	_johannes_npc = _spawn_npc_pos(Vector2(640, 326), "res://assets/spritesheets/npc_johannes_sheet.png", &"down", "REY JOHANNES", GameState.COLORS["gold_emissary"])
 	if _johannes_npc.get("name_label") != null:
 		(_johannes_npc.get("name_label") as Label).position.y = -154
-	_aries_npc = _spawn_npc_pos(Vector2(504, 344), "res://assets/spritesheets/npc_aries_sheet.png", &"down", "PRINCESA ARIES", GameState.COLORS["crimson_invert"])
-	_elder_npc = _spawn_npc_pos(Vector2(742, 354), "res://assets/spritesheets/npc_elder_sheet.png", &"down", "SABIO REAL", GameState.COLORS["ink_muted"])
+	_aries_npc = _spawn_npc_pos(Vector2(516, 338), "res://assets/spritesheets/npc_aries_sheet.png", &"down", "PRINCESA ARIES", GameState.COLORS["crimson_invert"])
+	_elder_npc = _spawn_npc_pos(Vector2(764, 348), "res://assets/spritesheets/npc_elder_sheet.png", &"down", "SABIO REAL", GameState.COLORS["ink_muted"])
 	if _elder_npc.get("name_label") != null:
 		(_elder_npc.get("name_label") as Label).position.y = -92
 
-	# CLASE INVOCADA EN SEMICIRCULO MIRANDO AL NORTE (Masamune al centro del circulo runico!)
+	# INVOCADOS EN LA NAVE CENTRAL DE MARMOL (bien espaciados sobre la caja de dialogo y=516, cero cruces con Aries/Sabio!)
 	spawn_player_at_tile(9, 7, &"up")
-	player.position = Vector2(640, 464)
+	player.position = Vector2(640, 488)
 	player.call("set_facing", &"up")
 
-	_saeki_npc = _spawn_npc_pos(Vector2(796, 462), "res://assets/spritesheets/npc_saeki_sheet.png", &"up", "SAEKI", GameState.COLORS["ink_light"])
-	_ichijo_npc = _spawn_npc_pos(Vector2(484, 462), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up", "ICHIJO", GameState.COLORS["ink_light"])
-	_classmate_l = _spawn_npc_pos(Vector2(372, 482), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up")
-	_classmate_r = _spawn_npc_pos(Vector2(908, 482), "res://assets/spritesheets/npc_saeki_sheet.png", &"up")
+	_ichijo_npc = _spawn_npc_pos(Vector2(424, 492), "res://assets/spritesheets/npc_ichijo_sheet.png", &"up", "ICHIJO", GameState.COLORS["ink_light"])
+	_saeki_npc = _spawn_npc_pos(Vector2(856, 492), "res://assets/spritesheets/npc_saeki_sheet.png", &"up", "SAEKI", GameState.COLORS["ink_light"])
 
 	# Circulo magico carmesi del "Sistema de Seguridad" bajo Masamune
 	_banish_circle = Node2D.new()
-	_banish_circle.position = Vector2(640, 464)
+	_banish_circle.position = Vector2(640, 488)
 	_banish_circle.visible = false
 	_banish_circle.z_index = -1
 	add_child(_banish_circle)
@@ -276,11 +272,11 @@ func _spawn_cast() -> void:
 	ring.default_color = GameState.COLORS["crimson_invert"]
 	_banish_circle.add_child(ring)
 
-	_banish_light = add_point_light(Vector2(640, 464), GameState.COLORS["crimson_invert"], 0.0, 1.8)
+	_banish_light = add_point_light(Vector2(640, 488), GameState.COLORS["crimson_invert"], 0.0, 1.8)
 	_banish_light.enabled = false
 
 	_banish_particles = CPUParticles2D.new()
-	_banish_particles.position = Vector2(640, 464)
+	_banish_particles.position = Vector2(640, 488)
 	_banish_particles.emitting = false
 	_banish_particles.amount = 38
 	_banish_particles.lifetime = 0.72
@@ -325,16 +321,15 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 		var en := GameState.language == &"en"
 		if is_instance_valid(_saeki_npc):
 			_saeki_npc.call("set_label", "SAEKI (SAGE)" if en else "SAEKI (SABIO)", GameState.COLORS["gold_emissary"])
-			_saeki_npc.call("walk_to", Vector2(720, 458), 0.55)
-			_saeki_npc.call("face_dir", &"left")
+			_saeki_npc.call("walk_to", Vector2(744, 488), 0.60, &"left")
 		if is_instance_valid(_ichijo_npc):
 			_ichijo_npc.call("set_label", "ICHIJO (HERO)" if en else "ICHIJO (HÉROE)", GameState.COLORS["cyan_heal"])
-			_ichijo_npc.call("face_dir", &"left")
+			_ichijo_npc.call("face_dir", &"right")
 	elif idx == 7:
 		AudioManager.play_sfx(&"royal_gong", 0.0, -6.0)
 		if is_instance_valid(_aries_npc):
-			_aries_npc.call("walk_to", Vector2(582, 396), 0.65)
-			_aries_npc.call("face_dir", &"down")
+			# dx (58) > dy (46) para que Aries use su caminata lateral de vestido real y luego mire al sur!
+			_aries_npc.call("walk_to", Vector2(574, 384), 0.68, &"down")
 		if is_instance_valid(_betrayal_dim):
 			var dtw := create_tween()
 			dtw.tween_property(_betrayal_dim, "color", Color(0.66, 0.62, 0.72, 1.0), 0.75)
@@ -349,17 +344,13 @@ func on_dialog_line(idx: int, _entry: Dictionary) -> void:
 		if is_instance_valid(_scene_cam):
 			var ztw := create_tween().set_parallel(true)
 			ztw.tween_property(_scene_cam, "zoom", Vector2(1.12, 1.12), 0.70).set_ease(Tween.EASE_OUT)
-			ztw.tween_property(_scene_cam, "position", Vector2(640, 404), 0.70).set_ease(Tween.EASE_OUT)
+			ztw.tween_property(_scene_cam, "position", Vector2(640, 412), 0.70).set_ease(Tween.EASE_OUT)
 	elif idx == 9:
+		# Todos retroceden y apartan la mirada ("Todos miran hacia otro lado... otra vez.")
 		if is_instance_valid(_saeki_npc):
-			_saeki_npc.call("walk_to", Vector2(812, 470), 0.45)
-			_saeki_npc.call("face_dir", &"left")
+			_saeki_npc.call("walk_to", Vector2(876, 496), 0.52, &"right")
 		if is_instance_valid(_ichijo_npc):
-			_ichijo_npc.call("walk_to", Vector2(452, 470), 0.45)
-		if is_instance_valid(_classmate_l):
-			_classmate_l.call("face_dir", &"left")
-		if is_instance_valid(_classmate_r):
-			_classmate_r.call("face_dir", &"right")
+			_ichijo_npc.call("walk_to", Vector2(364, 496), 0.52, &"left")
 
 
 func _play_banishment_drop() -> void:
